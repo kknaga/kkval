@@ -32,6 +32,10 @@ export function getLocaleMeta(slug: string | null | undefined): LocaleMeta {
   return BY_SLUG.get(normalized)!;
 }
 
+export function getOgLocale(slug: string | null | undefined): string {
+  return getLocaleMeta(slug).intlCode.replace("-", "_");
+}
+
 export function stripLocalePrefix(pathname: string): {
   locale: string;
   pathnameWithoutLocale: string;

@@ -12,6 +12,7 @@ import { formatMessage, getMessages } from "@/lib/i18n/messages";
 import { getFullCompanyProfile } from "@/lib/queries/companies";
 import {
   buildAbsoluteLocaleAlternates,
+  buildSocialMetadata,
   canonicalizeComparePair,
   parseCompareSlug,
 } from "@/lib/seo";
@@ -50,14 +51,23 @@ export async function generateMetadata({
   );
   const alternates = buildAbsoluteLocaleAlternates(`/compare/${slug}`, locale);
 
+  const title = formatMessage(msg.meta.compareTitle, { tickerA: a, tickerB: b });
+  const description = formatMessage(msg.meta.compareDescription, {
+    tickerA: a,
+    tickerB: b,
+  });
+
   return {
-    title: formatMessage(msg.meta.compareTitle, { tickerA: a, tickerB: b }),
-    description: formatMessage(msg.meta.compareDescription, {
-      tickerA: a,
-      tickerB: b,
-    }),
+    title,
+    description,
     alternates,
     robots: bothIndexable ? undefined : { index: false, follow: true },
+    ...buildSocialMetadata({
+      title,
+      description,
+      url: alternates.canonical,
+      locale,
+    }),
   };
 }
 

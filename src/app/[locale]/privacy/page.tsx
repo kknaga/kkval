@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { normalizeLocaleSlug } from "@/lib/i18n/locales";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, buildSocialMetadata } from "@/lib/seo";
+
+const PRIVACY_TITLE = "Privacy Policy | kkval.com";
+const PRIVACY_DESCRIPTION =
+  "Privacy Policy for kkval.com covering SEC EDGAR financial data, cookies, analytics, and advertising.";
 
 export async function generateMetadata({
   params,
@@ -9,11 +13,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
+  const url = absoluteUrl("/privacy");
 
   return {
-    title: "Privacy Policy | kkval.com",
-    alternates: { canonical: absoluteUrl("/privacy") },
+    title: PRIVACY_TITLE,
+    description: PRIVACY_DESCRIPTION,
+    alternates: { canonical: url },
     robots: locale === "en" ? undefined : { index: false, follow: true },
+    ...buildSocialMetadata({
+      title: PRIVACY_TITLE,
+      description: PRIVACY_DESCRIPTION,
+      url,
+      locale,
+    }),
   };
 }
 

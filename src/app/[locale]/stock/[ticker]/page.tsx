@@ -6,7 +6,7 @@ import {
   formatCompactCurrency,
   formatCompactNumber,
   formatPercent,
-  getLocaleMeta,
+  getOgLocale,
   localizePath,
   normalizeLocaleSlug,
 } from "@/lib/i18n/locales";
@@ -104,7 +104,7 @@ export async function generateMetadata({
     openGraph: {
       type: "article",
       siteName: "kkval.com",
-      locale: getLocaleMeta(locale).intlCode,
+      locale: getOgLocale(locale),
       url: alternates.canonical,
       title,
       description,

@@ -14,7 +14,7 @@ import {
   SCREENER_SLUGS,
   type ScreenerSlug,
 } from "@/lib/queries/companies";
-import { buildAbsoluteLocaleAlternates } from "@/lib/seo";
+import { buildAbsoluteLocaleAlternates, buildSocialMetadata } from "@/lib/seo";
 import { AdSlot } from "@/components/AdSlot";
 
 export const revalidate = 3600;
@@ -39,10 +39,19 @@ export async function generateMetadata({
 
   const msg = getMessages(locale);
   const card = msg.screen.cards[slug];
+  const title = `${card.title} | kkval.com`;
+  const description = card.description;
+  const alternates = buildAbsoluteLocaleAlternates(`/screen/${slug}`, locale);
   return {
-    title: `${card.title} | kkval.com`,
-    description: card.description,
-    alternates: buildAbsoluteLocaleAlternates(`/screen/${slug}`, locale),
+    title,
+    description,
+    alternates,
+    ...buildSocialMetadata({
+      title,
+      description,
+      url: alternates.canonical,
+      locale,
+    }),
   };
 }
 

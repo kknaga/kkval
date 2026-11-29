@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { normalizeLocaleSlug } from "@/lib/i18n/locales";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, buildSocialMetadata } from "@/lib/seo";
+
+const TERMS_TITLE = "Terms of Service | kkval.com";
+const TERMS_DESCRIPTION =
+  "Terms of Service and SEC EDGAR informational disclaimer for kkval.com.";
 
 export async function generateMetadata({
   params,
@@ -9,11 +13,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
+  const url = absoluteUrl("/terms");
 
   return {
-    title: "Terms of Service | kkval.com",
-    alternates: { canonical: absoluteUrl("/terms") },
+    title: TERMS_TITLE,
+    description: TERMS_DESCRIPTION,
+    alternates: { canonical: url },
     robots: locale === "en" ? undefined : { index: false, follow: true },
+    ...buildSocialMetadata({
+      title: TERMS_TITLE,
+      description: TERMS_DESCRIPTION,
+      url,
+      locale,
+    }),
   };
 }
 

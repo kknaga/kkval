@@ -1,5 +1,6 @@
 import {
   DEFAULT_LOCALE,
+  getOgLocale,
   localizePath,
   SUPPORTED_LOCALES,
 } from "@/lib/i18n/locales";
@@ -61,4 +62,34 @@ export function parseCompareSlug(
 
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
+export function buildSocialMetadata({
+  title,
+  description,
+  url,
+  locale,
+  type = "website",
+}: {
+  title: string;
+  description: string;
+  url: string;
+  locale: string;
+  type?: "website" | "article";
+}) {
+  return {
+    openGraph: {
+      type,
+      siteName: "kkval.com",
+      locale: getOgLocale(locale),
+      url,
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+    },
+  };
 }

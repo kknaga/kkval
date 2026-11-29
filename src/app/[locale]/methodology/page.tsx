@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
-import { buildAbsoluteLocaleAlternates } from "@/lib/seo";
+import { buildAbsoluteLocaleAlternates, buildSocialMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -12,10 +12,20 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
   const msg = getMessages(locale);
+  const title = msg.meta.methodologyTitle;
+  const description = msg.meta.siteDescription;
+  const alternates = buildAbsoluteLocaleAlternates("/methodology", locale);
 
   return {
-    title: msg.meta.methodologyTitle,
-    alternates: buildAbsoluteLocaleAlternates("/methodology", locale),
+    title,
+    description,
+    alternates,
+    ...buildSocialMetadata({
+      title,
+      description,
+      url: alternates.canonical,
+      locale,
+    }),
   };
 }
 

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { SCREENER_SLUGS } from "@/lib/queries/companies";
-import { buildAbsoluteLocaleAlternates } from "@/lib/seo";
+import { buildAbsoluteLocaleAlternates, buildSocialMetadata } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -14,11 +14,20 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
   const msg = getMessages(locale);
+  const title = msg.meta.screenIndexTitle;
+  const description = msg.meta.screenIndexDescription;
+  const alternates = buildAbsoluteLocaleAlternates("/screen", locale);
 
   return {
-    title: msg.meta.screenIndexTitle,
-    description: msg.meta.screenIndexDescription,
-    alternates: buildAbsoluteLocaleAlternates("/screen", locale),
+    title,
+    description,
+    alternates,
+    ...buildSocialMetadata({
+      title,
+      description,
+      url: alternates.canonical,
+      locale,
+    }),
   };
 }
 

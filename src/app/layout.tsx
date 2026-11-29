@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Space_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
 import { GoogleTagManager } from "@next/third-parties/google";
+import { PwaRegister } from "@/components/PwaRegister";
 import { DEFAULT_LOCALE, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -33,7 +34,21 @@ export const metadata: Metadata = {
     "Free SEC EDGAR health checks for US-listed stocks: cash runway, share dilution, free cash flow, Form 4 insider trades, and 13F institutional holders.",
   manifest: "/manifest.webmanifest",
   icons: {
-    icon: [{ url: "/logo.svg", type: "image/svg+xml" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+      { url: "/logo.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512x512.png", sizes: "512x512", type: "image/png" },
+    ],
+    shortcut: ["/favicon.ico"],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "kkval",
   },
   robots: {
     index: true,
@@ -42,6 +57,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "kkval.com",
+    locale: "en_US",
     title: "kkval.com | SEC Company Health Check, Cash Runway & Dilution",
     description:
       "Free SEC EDGAR health checks for US-listed stocks: cash runway, share dilution, free cash flow, Form 4 insider trades, and 13F institutional holders.",
@@ -86,6 +102,7 @@ export default async function RootLayout({
       </head>
       {gtmId && <GoogleTagManager gtmId={gtmId} />}
       <body className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+        <PwaRegister />
         {children}
       </body>
     </html>

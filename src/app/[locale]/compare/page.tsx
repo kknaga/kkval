@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
-import { buildAbsoluteLocaleAlternates } from "@/lib/seo";
+import { buildAbsoluteLocaleAlternates, buildSocialMetadata } from "@/lib/seo";
 
 const POPULAR_PAIRS = [
   ["AAPL", "MSFT"],
@@ -24,10 +24,19 @@ export async function generateMetadata({
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
   const msg = getMessages(locale);
+  const title = `${msg.nav.compare} | kkval.com`;
+  const description = msg.compare.tryPair;
+  const alternates = buildAbsoluteLocaleAlternates("/compare", locale);
   return {
-    title: `${msg.nav.compare} | kkval.com`,
-    description: msg.compare.tryPair,
-    alternates: buildAbsoluteLocaleAlternates("/compare", locale),
+    title,
+    description,
+    alternates,
+    ...buildSocialMetadata({
+      title,
+      description,
+      url: alternates.canonical,
+      locale,
+    }),
   };
 }
 

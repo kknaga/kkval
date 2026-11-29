@@ -3,9 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  getLocaleMeta,
+  getOgLocale,
   localizePath,
   normalizeLocaleSlug,
+  SUPPORTED_LOCALES,
 } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { buildAbsoluteLocaleAlternates, KKSTAKE_URL } from "@/lib/seo";
@@ -30,10 +31,18 @@ export async function generateMetadata({
     openGraph: {
       type: "website",
       siteName: "kkval.com",
-      locale: getLocaleMeta(locale).intlCode,
+      locale: getOgLocale(locale),
+      alternateLocale: SUPPORTED_LOCALES.filter((l) => l.slug !== locale).map(
+        (l) => getOgLocale(l.slug),
+      ),
       title: messages.meta.siteTitle,
       description: messages.meta.siteDescription,
       url: alternates.canonical,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: messages.meta.siteTitle,
+      description: messages.meta.siteDescription,
     },
   };
 }
