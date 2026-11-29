@@ -30,6 +30,7 @@ export interface SecSubmissionsJson {
       form: string[];
       primaryDocument: string[];
       primaryDocDescription?: string[];
+      items?: Array<string | string[]>;
     };
   };
 }

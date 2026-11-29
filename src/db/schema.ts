@@ -44,6 +44,7 @@ export interface FactProvenance {
   val: number;
   unit: string;
   decumulatedFrom?: string[];
+  splitAdjustedFactor?: number;
 }
 
 export type PeriodProvenanceMap = Partial<
@@ -93,14 +94,24 @@ export interface HealthSummaryData {
   entityClass: EntityClass;
   currency: string;
   latestPeriodEnd: string | null;
+  latestPeriodForm?: string | null;
+  latestPeriodFiled?: string | null;
   totalLiquidityUsd: number | null;
   totalLiquidityNative: number | null;
+  latestCashNative?: number | null;
+  latestShortTermInvestmentsNative?: number | null;
+  latestDebtNative?: number | null;
+  latestLiquidityIncludesShortTermInv?: boolean;
+  newerEarnings8kDate?: string | null;
+  newerEarnings8kAccn?: string | null;
+  newerEarnings8kDoc?: string | null;
   isCashFlowPositive: boolean | null;
   cashRunwayMonths: number | null;
   quarterlyBurnUsd: number | null;
   shareDilution1yPct: number | null;
   possibleReverseSplit: boolean;
   debtToCashRatio: number | null;
+  netCashUsd?: number | null;
   fcfTtmUsd: number | null;
   offeringFilings12m: number;
   insiderBuyCount90d: number;

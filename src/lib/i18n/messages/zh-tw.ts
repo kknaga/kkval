@@ -120,6 +120,15 @@ export const zhTwMessages: Messages = {
     metricCapex: "資本支出",
     metricShares: "股數",
     faqTitle: "SEC 申報常見問題",
+    asOfPeriod: "截至 {date}",
+    cashOnlyNote: "僅含現金及約當現金",
+    cashBreakdown: "現金 {cash} + 短期投資 {stInv}",
+    debtBreakdown: "總負債 {debt} • 淨現金 {netCash}",
+    newerEarningsBanner:
+      "已於 {date} 提交更新的 Form 8-K 財報新聞稿。在下一份 10-Q/10-K 提交前，主要 XBRL 指標反映最新 {form}（{periodEnd} 期末）數據。",
+    viewSecFiling: "於 SEC EDGAR 查看 8-K →",
+    splitAdjustedNote: "已依拆合股調整",
+    latestXbrlPeriod: "最新 XBRL 期間",
   },
   compare: {
     heading: "{tickerA} vs {tickerB} — 財務健康比較",

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import yauzl from "yauzl";
-import { eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   companies,
@@ -306,7 +306,15 @@ export async function runBulkIngestion(): Promise<{
         await db
           .insert(recentFilings)
           .values(filings)
-          .onConflictDoNothing({ target: recentFilings.accn });
+          .onConflictDoUpdate({
+            target: recentFilings.accn,
+            set: {
+              reportDate: sql`excluded.report_date`,
+              primaryDocument: sql`excluded.primary_document`,
+              description: sql`excluded.description`,
+              isDilutionFiling: sql`excluded.is_dilution_filing`,
+            },
+          });
       }
     },
   );
@@ -365,17 +373,33 @@ export async function runBulkIngestion(): Promise<{
         .slice(0, 10);
       const recentRows = await db
         .select({
+          accn: recentFilings.accn,
           form: recentFilings.form,
           filingDate: recentFilings.filingDate,
+          primaryDocument: recentFilings.primaryDocument,
+          description: recentFilings.description,
           isDilutionFiling: recentFilings.isDilutionFiling,
         })
         .from(recentFilings)
-        .where(eq(recentFilings.cik, cik));
+        .where(eq(recentFilings.cik, cik))
+        .orderBy(desc(recentFilings.filingDate));
 
       const forms = Array.from(new Set(recentRows.map((r) => r.form)));
       const offeringFilings12m = recentRows.filter(
         (r) => r.isDilutionFiling && r.filingDate >= cutoff12m,
       ).length;
+      const latestEarningsRow = recentRows.find(
+        (r) =>
+          (r.form === "8-K" || r.form === "8-K/A") &&
+          Boolean(r.description?.includes("Item 2.02")),
+      );
+      const latestEarnings8k = latestEarningsRow
+        ? {
+            filingDate: latestEarningsRow.filingDate,
+            accn: latestEarningsRow.accn,
+            primaryDocument: latestEarningsRow.primaryDocument,
+          }
+        : null;
 
       const [insiderStats, instCount] = await Promise.all([
         getInsiderStats90d(cik),
@@ -393,6 +417,8 @@ export async function runBulkIngestion(): Promise<{
         fxRatePerUsd: fxRates.get(normalized.currency) ?? 1,
         annual: normalized.annual,
         quarterly: normalized.quarterly,
+        detectedSplits: normalized.detectedSplits,
+        latestEarnings8k,
         offeringFilings12m,
         insiderBuyCount90d: insiderStats.buyCount,
         insiderSellCount90d: insiderStats.sellCount,

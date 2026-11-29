@@ -1,4 +1,4 @@
-import { ensureCompanyIngested } from "@/lib/sec/on-demand";
+import { ensureCompanyIngested, refreshCompanyIfStale } from "@/lib/sec/on-demand";
 import { and, asc, desc, eq, gte, ilike, isNotNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -111,7 +111,12 @@ export async function findCompanyByTickerOrAlias(
   options: { allowOnDemand?: boolean } = {},
 ): Promise<CompanyRow | null> {
   const existing = await queryCompanyByTickerOrAlias(rawTicker);
-  if (existing) return existing;
+  if (existing) {
+    if (options.allowOnDemand) {
+      refreshCompanyIfStale(existing);
+    }
+    return existing;
+  }
   if (!options.allowOnDemand) return null;
 
   const ingested = await ensureCompanyIngested(rawTicker);

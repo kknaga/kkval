@@ -134,4 +134,120 @@ describe("computeHealthSnapshot", () => {
     assert.equal(spacRes.verdict, "excluded");
     assert.equal(spacRes.cashRunwayMonths, null);
   });
+
+  it("computes net-cash-positive liquidity ratios, newer 8-K metadata, and recent reverse-split flags", () => {
+    const quarterly = [
+      makePeriod("quarterly", "2026-07-26", {
+        revenue: 65_000_000_000,
+        netIncome: 38_000_000_000,
+        cashAndEquivalents: 22_440_000_000,
+        shortTermInvestments: 34_140_000_000,
+        totalLiquidity: 56_580_000_000,
+        operatingCashFlow: 25_000_000_000,
+        freeCashFlow: 23_000_000_000,
+        totalDebt: 33_370_000_000,
+        sharesOutstanding: 24_300_000_000,
+        provenanceJson: {
+          revenue: {
+            tag: "Revenues",
+            taxonomy: "us-gaap",
+            accn: "0001045810-26-000075",
+            form: "10-Q",
+            filed: "2026-08-26",
+            end: "2026-07-26",
+            val: 65_000_000_000,
+            unit: "USD",
+          },
+          totalLiquidity: {
+            tag: "CashAndCashEquivalentsAtCarryingValue",
+            taxonomy: "us-gaap",
+            accn: "0001045810-26-000075",
+            form: "10-Q",
+            filed: "2026-08-26",
+            end: "2026-07-26",
+            val: 22_440_000_000,
+            unit: "USD",
+          },
+        },
+      }),
+    ];
+
+    const res = computeHealthSnapshot({
+      cik: "0001045810",
+      ticker: "NVDA",
+      name: "NVIDIA CORP",
+      sic: "3674",
+      taxonomies: ["us-gaap"],
+      forms: ["10-K", "10-Q", "8-K"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [],
+      quarterly,
+      detectedSplits: [
+        { cutoffFiled: "2021-08-20", ratio: 4, observations: 15 },
+        { cutoffFiled: "2024-08-28", ratio: 10, observations: 15 },
+      ],
+      latestEarnings8k: {
+        filingDate: "2026-11-17",
+        accn: "0001045810-26-000088",
+        primaryDocument: "nvda-20261117.htm",
+      },
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 10,
+      insiderNetBuy90dUsd: -50_000_000,
+      topInstitutionalCount: 30,
+    });
+
+    assert.ok(Math.abs((res.debtToCashRatio ?? 0) - 33_370 / 56_580) < 0.001);
+    assert.ok((res.netCashUsd ?? 0) > 23_000_000_000);
+    assert.ok(res.warningsJson.some((w) => w.code === "net_cash_surplus"));
+    assert.equal(res.summaryDataJson.latestLiquidityIncludesShortTermInv, true);
+    assert.equal(res.summaryDataJson.latestCashNative, 22_440_000_000);
+    assert.equal(res.summaryDataJson.latestShortTermInvestmentsNative, 34_140_000_000);
+    assert.equal(res.summaryDataJson.latestDebtNative, 33_370_000_000);
+    assert.equal(res.summaryDataJson.newerEarnings8kDate, "2026-11-17");
+    assert.equal(res.summaryDataJson.latestPeriodForm, "10-Q");
+
+    // Reverse split detected via split events (within 24 months) vs stale (>24 months)
+    const recentRev = computeHealthSnapshot({
+      cik: "0001830214",
+      ticker: "DNA",
+      name: "Ginkgo",
+      sic: "2836",
+      taxonomies: ["us-gaap"],
+      forms: ["10-K", "10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [makePeriod("annual", "2025-12-31", { sharesOutstanding: 52_000_000 })],
+      quarterly: [],
+      detectedSplits: [{ cutoffFiled: "2024-11-12", ratio: 0.025, observations: 15 }],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(recentRev.possibleReverseSplit, true);
+
+    const oldRev = computeHealthSnapshot({
+      cik: "0000040545",
+      ticker: "GE",
+      name: "GE",
+      sic: "3724",
+      taxonomies: ["us-gaap"],
+      forms: ["10-K", "10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [makePeriod("annual", "2025-12-31", { sharesOutstanding: 1_050_000_000 })],
+      quarterly: [],
+      detectedSplits: [{ cutoffFiled: "2021-10-26", ratio: 0.125, observations: 15 }],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(oldRev.possibleReverseSplit, false);
+  });
 });

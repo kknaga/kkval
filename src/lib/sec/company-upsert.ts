@@ -9,7 +9,10 @@ import {
   recentFilings,
   type NewRecentFilingRow,
 } from "@/db/schema";
-import { computeHealthSnapshot } from "@/lib/health/compute";
+import {
+  computeHealthSnapshot,
+  type LatestEarnings8kRef,
+} from "@/lib/health/compute";
 import {
   fetchForm4Xml,
   padCik,
@@ -52,6 +55,17 @@ export function chooseCanonicalTicker(
   return sorted[0];
 }
 
+function parseForm8kItems(raw: string | string[] | undefined): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw.map((s) => String(s).trim()).filter(Boolean);
+  }
+  return String(raw)
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 export function extractRecentFilings(
   cik: string,
   sub: SecSubmissionsJson,
@@ -62,6 +76,7 @@ export function extractRecentFilings(
   offeringFilings12m: number;
   lastFilingDate: string | null;
   form4Entries: Form4FilingRef[];
+  latestEarnings8k: LatestEarnings8kRef | null;
 } {
   const rec = sub.filings?.recent;
   if (!rec?.form) {
@@ -71,6 +86,7 @@ export function extractRecentFilings(
       offeringFilings12m: 0,
       lastFilingDate: null,
       form4Entries: [],
+      latestEarnings8k: null,
     };
   }
 
@@ -86,6 +102,7 @@ export function extractRecentFilings(
   const form4Entries: Form4FilingRef[] = [];
   let offeringFilings12m = 0;
   let lastFilingDate: string | null = null;
+  let latestEarnings8k: LatestEarnings8kRef | null = null;
 
   for (let i = 0; i < rec.form.length; i++) {
     const form = (rec.form[i] ?? "").trim();
@@ -108,6 +125,29 @@ export function extractRecentFilings(
       form4Entries.push({ accn, filingDate, primaryDocument });
     }
 
+    const items = parseForm8kItems(rec.items?.[i]);
+    const isEarnings8k =
+      (form === "8-K" || form === "8-K/A") && items.includes("2.02");
+    if (
+      isEarnings8k &&
+      (!latestEarnings8k || filingDate > latestEarnings8k.filingDate)
+    ) {
+      latestEarnings8k = {
+        filingDate,
+        accn,
+        primaryDocument: primaryDocument || null,
+      };
+    }
+
+    const rawDescription = (rec.primaryDocDescription?.[i] ?? "").trim();
+    const description = isEarnings8k
+      ? rawDescription.includes("Item 2.02")
+        ? rawDescription
+        : rawDescription
+          ? `${rawDescription} (Item 2.02)`
+          : "8-K (Item 2.02)"
+      : rawDescription || null;
+
     if (
       filings.length < limit &&
       (isDilutionFiling ||
@@ -118,6 +158,7 @@ export function extractRecentFilings(
         form === "20-F" ||
         form === "40-F" ||
         form === "8-K" ||
+        form === "8-K/A" ||
         form === "4" ||
         form === "144")
     ) {
@@ -128,7 +169,7 @@ export function extractRecentFilings(
         filingDate,
         reportDate: rec.reportDate?.[i] || null,
         primaryDocument: primaryDocument || null,
-        description: rec.primaryDocDescription?.[i] || null,
+        description,
         isDilutionFiling,
       });
     }
@@ -140,6 +181,7 @@ export function extractRecentFilings(
     offeringFilings12m,
     lastFilingDate,
     form4Entries,
+    latestEarnings8k,
   };
 }
 
@@ -270,11 +312,12 @@ export async function upsertCompanyAndHealth(params: {
     offeringFilings12m,
     lastFilingDate,
     form4Entries,
+    latestEarnings8k,
   } = extractRecentFilings(cik, params.submissions);
 
   const normalized = params.facts
     ? normalizeCompanyFacts(params.facts)
-    : { currency: "USD", taxonomies: [], annual: [], quarterly: [] };
+    : { currency: "USD", taxonomies: [], detectedSplits: [], annual: [], quarterly: [] };
 
   const periodsCount = normalized.annual.length + normalized.quarterly.length;
   const ratePerUsd = params.fxRates.get(normalized.currency) ?? 1;
@@ -322,7 +365,15 @@ export async function upsertCompanyAndHealth(params: {
     await db
       .insert(recentFilings)
       .values(filings)
-      .onConflictDoNothing({ target: recentFilings.accn });
+      .onConflictDoUpdate({
+        target: recentFilings.accn,
+        set: {
+          reportDate: sql`excluded.report_date`,
+          primaryDocument: sql`excluded.primary_document`,
+          description: sql`excluded.description`,
+          isDilutionFiling: sql`excluded.is_dilution_filing`,
+        },
+      });
   }
 
   if (params.fetchForm4s && form4Entries.length > 0) {
@@ -381,6 +432,8 @@ export async function upsertCompanyAndHealth(params: {
     fxRatePerUsd: ratePerUsd,
     annual: normalized.annual,
     quarterly: normalized.quarterly,
+    detectedSplits: normalized.detectedSplits,
+    latestEarnings8k,
     offeringFilings12m,
     insiderBuyCount90d: insiderStats.buyCount,
     insiderSellCount90d: insiderStats.sellCount,

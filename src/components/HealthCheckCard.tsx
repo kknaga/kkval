@@ -1,10 +1,12 @@
 import type { CompanyHealthSnapshotRow, CompanyRow } from "@/db/schema";
 import { formatCompactCurrency, formatPercent } from "@/lib/i18n/locales";
 import {
+  formatMessage,
   getMessages,
   renderHealthSummary,
   renderHealthWarning,
 } from "@/lib/i18n/messages";
+import { buildSecFilingUrl } from "@/lib/sec/client";
 
 interface HealthCheckCardProps {
   company: CompanyRow;
@@ -54,6 +56,47 @@ export function HealthCheckCard({
     : formatPercent(snapshot.shareDilution1yPct);
 
   const summary = renderHealthSummary(snapshot.summaryDataJson, locale);
+  const sData = snapshot.summaryDataJson;
+  const liquidityValue =
+    snapshot.totalLiquidityNative ?? snapshot.totalLiquidityUsd;
+  const hasBreakdown =
+    sData.latestCashNative != null &&
+    sData.latestShortTermInvestmentsNative != null &&
+    sData.latestShortTermInvestmentsNative > 0;
+  const liquiditySubcaption = hasBreakdown
+    ? formatMessage(msg.company.cashBreakdown, {
+        cash: formatCompactCurrency(sData.latestCashNative, currency, locale),
+        stInv: formatCompactCurrency(
+          sData.latestShortTermInvestmentsNative,
+          currency,
+          locale,
+        ),
+      })
+    : sData.latestLiquidityIncludesShortTermInv === false
+      ? msg.company.cashOnlyNote
+      : null;
+
+  const debtNative = sData.latestDebtNative;
+  const netCashNative =
+    liquidityValue !== null && debtNative != null
+      ? liquidityValue - debtNative
+      : null;
+  const debtSubcaption =
+    debtNative != null && netCashNative !== null
+      ? formatMessage(msg.company.debtBreakdown, {
+          debt: formatCompactCurrency(debtNative, currency, locale),
+          netCash: formatCompactCurrency(netCashNative, currency, locale),
+        })
+      : null;
+
+  const newer8kUrl =
+    sData.newerEarnings8kAccn && sData.newerEarnings8kDate
+      ? buildSecFilingUrl(
+          company.cik,
+          sData.newerEarnings8kAccn,
+          sData.newerEarnings8kDoc,
+        )
+      : null;
 
   return (
     <section className="rounded-2xl border border-zinc-200/90 bg-white p-6 shadow-xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/80">
@@ -65,6 +108,11 @@ export function HealthCheckCard({
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             {msg.entityClass[company.entityClass]}
             {company.sicDescription ? ` • ${company.sicDescription}` : ""}
+            {sData.latestPeriodEnd
+              ? ` • ${formatMessage(msg.company.asOfPeriod, {
+                  date: sData.latestPeriodEnd,
+                })}${sData.latestPeriodForm ? ` (${sData.latestPeriodForm})` : ""}`
+              : ""}
           </p>
         </div>
         <span
@@ -75,6 +123,26 @@ export function HealthCheckCard({
           {msg.verdict[snapshot.verdict]}
         </span>
       </div>
+
+      {newer8kUrl && sData.newerEarnings8kDate && (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
+          <span>
+            {formatMessage(msg.company.newerEarningsBanner, {
+              date: sData.newerEarnings8kDate,
+              form: sData.latestPeriodForm ?? "10-Q/10-K",
+              periodEnd: sData.latestPeriodEnd ?? "—",
+            })}
+          </span>
+          <a
+            href={newer8kUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-sky-700 hover:underline dark:text-sky-300"
+          >
+            {msg.company.viewSecFiling}
+          </a>
+        </div>
+      )}
 
       <p className="mt-5 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
         {summary}
@@ -95,12 +163,13 @@ export function HealthCheckCard({
             {msg.company.totalLiquidity}
           </div>
           <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {formatCompactCurrency(
-              snapshot.totalLiquidityNative ?? snapshot.totalLiquidityUsd,
-              currency,
-              locale,
-            )}
+            {formatCompactCurrency(liquidityValue, currency, locale)}
           </div>
+          {liquiditySubcaption && (
+            <div className="tabular-nums mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {liquiditySubcaption}
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
@@ -134,6 +203,11 @@ export function HealthCheckCard({
               ? `${snapshot.debtToCashRatio.toFixed(2)}x`
               : "—"}
           </div>
+          {debtSubcaption && (
+            <div className="tabular-nums mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {debtSubcaption}
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">

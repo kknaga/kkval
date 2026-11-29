@@ -97,6 +97,14 @@ export interface Messages {
     metricCapex: string;
     metricShares: string;
     faqTitle: string;
+    asOfPeriod: string;
+    cashOnlyNote: string;
+    cashBreakdown: string;
+    debtBreakdown: string;
+    newerEarningsBanner: string;
+    viewSecFiling: string;
+    splitAdjustedNote: string;
+    latestXbrlPeriod: string;
   };
   compare: {
     heading: string;

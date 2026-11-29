@@ -85,42 +85,44 @@ export function renderHealthSummary(
     }[norm]!;
   }
 
+  const cashOnly = data.latestLiquidityIncludesShortTermInv === false;
+
   const runwayPhrase: Record<string, string> = {
     en: data.isCashFlowPositive
-      ? `holds ${liq} in cash & short-term investments and generates positive operating cash flow`
+      ? `holds ${liq} in ${cashOnly ? "cash & equivalents" : "cash & short-term investments"} and generates positive operating cash flow`
       : runway
-        ? `holds ${liq} in liquid reserves, implying ~${runway} months of cash runway at its trailing burn rate`
-        : `holds ${liq} in cash & short-term investments`,
+        ? `holds ${liq} in ${cashOnly ? "cash & equivalents" : "liquid reserves"}, implying ~${runway} months of cash runway at its trailing burn rate`
+        : `holds ${liq} in ${cashOnly ? "cash & equivalents" : "cash & short-term investments"}`,
     es: data.isCashFlowPositive
-      ? `cuenta con ${liq} en liquidez y genera flujo de caja operativo positivo`
+      ? `cuenta con ${liq} en ${cashOnly ? "efectivo y equivalentes" : "liquidez"} y genera flujo de caja operativo positivo`
       : runway
-        ? `cuenta con ${liq} en liquidez, lo que equivale a ~${runway} meses de efectivo al ritmo actual`
-        : `cuenta con ${liq} en liquidez`,
+        ? `cuenta con ${liq} en ${cashOnly ? "efectivo y equivalentes" : "liquidez"}, lo que equivale a ~${runway} meses de efectivo al ritmo actual`
+        : `cuenta con ${liq} en ${cashOnly ? "efectivo y equivalentes" : "liquidez"}`,
     ko: data.isCashFlowPositive
-      ? `현금성 자산 ${liq}을(를) 보유하고 있으며 영업현금흐름이 플러스입니다`
+      ? `${cashOnly ? "현금성 자산" : "현금 및 단기금융자산"} ${liq}을(를) 보유하고 있으며 영업현금흐름이 플러스입니다`
       : runway
-        ? `현금성 자산 ${liq}을(를) 보유 중이며 현재 소진 속도 기준 약 ${runway}개월의 현금 런웨이를 확보하고 있습니다`
-        : `현금성 자산 ${liq}을(를) 보유하고 있습니다`,
+        ? `${cashOnly ? "현금성 자산" : "현금 및 단기금융자산"} ${liq}을(를) 보유 중이며 현재 소진 속도 기준 약 ${runway}개월의 현금 런웨이를 확보하고 있습니다`
+        : `${cashOnly ? "현금성 자산" : "현금 및 단기금융자산"} ${liq}을(를) 보유하고 있습니다`,
     pt: data.isCashFlowPositive
-      ? `possui ${liq} em liquidez e gera fluxo de caixa operacional positivo`
+      ? `possui ${liq} em ${cashOnly ? "caixa e equivalentes" : "liquidez"} e gera fluxo de caixa operacional positivo`
       : runway
-        ? `possui ${liq} em liquidez, indicando ~${runway} meses de autonomia no ritmo atual`
-        : `possui ${liq} em liquidez`,
+        ? `possui ${liq} em ${cashOnly ? "caixa e equivalentes" : "liquidez"}, indicando ~${runway} meses de autonomia no ritmo atual`
+        : `possui ${liq} em ${cashOnly ? "caixa e equivalentes" : "liquidez"}`,
     ja: data.isCashFlowPositive
-      ? `手元流動性 ${liq} を保有し、営業キャッシュフローは黒字です`
+      ? `${cashOnly ? "現金及び現金同等物" : "手元流動性"} ${liq} を保有し、営業キャッシュフローは黒字です`
       : runway
-        ? `手元流動性 ${liq} を保有しており、現在の消費ペースで約 ${runway} ヶ月分の資金余力があります`
-        : `手元流動性 ${liq} を保有しています`,
+        ? `${cashOnly ? "現金及び現金同等物" : "手元流動性"} ${liq} を保有しており、現在の消費ペースで約 ${runway} ヶ月分の資金余力があります`
+        : `${cashOnly ? "現金及び現金同等物" : "手元流動性"} ${liq} を保有しています`,
     "zh-tw": data.isCashFlowPositive
-      ? `持有 ${liq} 流動資金且營運現金流為正`
+      ? `持有 ${liq} ${cashOnly ? "現金及約當現金" : "流動資金"}且營運現金流為正`
       : runway
-        ? `持有 ${liq} 流動資金，依目前燒錢速度預估約有 ${runway} 個月現金跑道`
-        : `持有 ${liq} 流動資金`,
+        ? `持有 ${liq} ${cashOnly ? "現金及約當現金" : "流動資金"}，依目前燒錢速度預估約有 ${runway} 個月現金跑道`
+        : `持有 ${liq} ${cashOnly ? "現金及約當現金" : "流動資金"}`,
     de: data.isCashFlowPositive
-      ? `verfügt über ${liq} Liquidität und erzielt einen positiven operativen Cashflow`
+      ? `verfügt über ${liq} an ${cashOnly ? "Zahlungsmitteln" : "Liquidität"} und erzielt einen positiven operativen Cashflow`
       : runway
-        ? `verfügt über ${liq} Liquidität, was rund ${runway} Monaten Cash-Runway entspricht`
-        : `verfügt über ${liq} Liquidität`,
+        ? `verfügt über ${liq} an ${cashOnly ? "Zahlungsmitteln" : "Liquidität"}, was rund ${runway} Monaten Cash-Runway entspricht`
+        : `verfügt über ${liq} an ${cashOnly ? "Zahlungsmitteln" : "Liquidität"}`,
   };
 
   const dilPhrase: Record<string, string> = {

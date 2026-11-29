@@ -120,6 +120,15 @@ export const jaMessages: Messages = {
     metricCapex: "設備投資",
     metricShares: "株式数",
     faqTitle: "SEC提出書類に基づく主なQ&A",
+    asOfPeriod: "{date} 時点",
+    cashOnlyNote: "現金及び現金同等物のみ",
+    cashBreakdown: "現金 {cash} + 短期投資 {stInv}",
+    debtBreakdown: "総負債 {debt} • ネットキャッシュ {netCash}",
+    newerEarningsBanner:
+      "{date} に新しい Form 8-K 決算発表が提出されました。主要XBRL指標は次の10-Q/10-K提出まで直近の {form}（{periodEnd} 期末）を反映しています。",
+    viewSecFiling: "SEC EDGARで8-Kを見る →",
+    splitAdjustedNote: "株式分割調整済",
+    latestXbrlPeriod: "最新XBRL期末",
   },
   compare: {
     heading: "{tickerA} vs {tickerB} — 財務健全性比較",

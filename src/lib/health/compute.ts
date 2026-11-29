@@ -5,7 +5,16 @@ import type {
   HealthWarning,
   MarginTrend,
 } from "@/db/schema";
-import type { NormalizedPeriod } from "@/lib/sec/xbrl-normalizer";
+import type {
+  DetectedSplitEvent,
+  NormalizedPeriod,
+} from "@/lib/sec/xbrl-normalizer";
+
+export interface LatestEarnings8kRef {
+  filingDate: string;
+  accn: string;
+  primaryDocument: string | null;
+}
 
 export interface HealthSnapshotInput {
   cik: string;
@@ -18,6 +27,8 @@ export interface HealthSnapshotInput {
   fxRatePerUsd: number; // units of reporting currency per 1 USD (e.g., 1 for USD, 0.91 for EUR)
   annual: NormalizedPeriod[];
   quarterly: NormalizedPeriod[];
+  detectedSplits?: DetectedSplitEvent[];
+  latestEarnings8k?: LatestEarnings8kRef | null;
   offeringFilings12m: number;
   insiderBuyCount90d: number;
   insiderSellCount90d: number;
@@ -148,19 +159,59 @@ function detectReverseSplit(periods: NormalizedPeriod[]): boolean {
   return false;
 }
 
+const COMBINED_LIQUIDITY_TAGS = new Set([
+  "CashCashEquivalentsAndShortTermInvestments",
+  "CashAndMarketableSecurities",
+  "CashCashEquivalentsAndMarketableSecurities",
+]);
+
+function getLatestFiledDate(period: NormalizedPeriod | null): string | null {
+  if (!period) return null;
+  let maxFiled: string | null = null;
+  for (const prov of Object.values(period.provenanceJson)) {
+    if (prov?.filed && (!maxFiled || prov.filed > maxFiled)) {
+      maxFiled = prov.filed;
+    }
+  }
+  return maxFiled;
+}
+
+function hasRecentDetectedReverseSplit(
+  splits: DetectedSplitEvent[] | undefined,
+  referenceIso: string | null,
+): boolean {
+  if (!splits || splits.length === 0) return false;
+  const refTs = referenceIso ? Date.parse(referenceIso) : Date.now();
+  if (!Number.isFinite(refTs)) return false;
+  const maxAgeMs = 730 * 86_400_000;
+  return splits.some((s) => {
+    if (s.ratio > 0.6) return false;
+    const cutoffTs = Date.parse(s.cutoffFiled);
+    return Number.isFinite(cutoffTs) && refTs - cutoffTs <= maxAgeMs;
+  });
+}
+
 export function computeHealthSnapshot(
   input: HealthSnapshotInput,
 ): ComputedHealthSnapshot {
   const entityClass = classifyEntity(input.sic, input.taxonomies, input.forms);
-  const allCombined = [...input.quarterly, ...input.annual].sort((a, b) =>
-    a.periodEnd < b.periodEnd ? 1 : -1,
-  );
+  const allCombined = [...input.quarterly, ...input.annual].sort((a, b) => {
+    if (a.periodEnd !== b.periodEnd) {
+      return a.periodEnd < b.periodEnd ? 1 : -1;
+    }
+    if (a.periodType !== b.periodType) {
+      return a.periodType === "annual" ? -1 : 1;
+    }
+    return 0;
+  });
   const latest = allCombined[0] ?? null;
 
-  const latestLiquidityNative =
-    allCombined.find((p) => p.totalLiquidity !== null)?.totalLiquidity ?? null;
-  const latestDebtNative =
-    allCombined.find((p) => p.totalDebt !== null)?.totalDebt ?? null;
+  const latestLiquidityPeriod =
+    allCombined.find((p) => p.totalLiquidity !== null) ?? null;
+  const latestLiquidityNative = latestLiquidityPeriod?.totalLiquidity ?? null;
+  const latestDebtPeriod =
+    allCombined.find((p) => p.totalDebt !== null) ?? null;
+  const latestDebtNative = latestDebtPeriod?.totalDebt ?? null;
   const latestShares =
     allCombined.find((p) => p.sharesOutstanding !== null && p.sharesOutstanding > 0) ?? null;
 
@@ -249,7 +300,9 @@ export function computeHealthSnapshot(
   }
 
   // Share dilution
-  const possibleReverseSplit = detectReverseSplit(allCombined);
+  const possibleReverseSplit =
+    detectReverseSplit(allCombined) ||
+    hasRecentDetectedReverseSplit(input.detectedSplits, latest?.periodEnd ?? null);
   let shareDilution1yPct: number | null = null;
   let shareDilution3yPct: number | null = null;
   if (latestShares?.sharesOutstanding) {
@@ -408,6 +461,27 @@ export function computeHealthSnapshot(
   const isIndexable =
     entityClass !== "spac" && distinctPeriods >= 2 && hasCoreMetricCount >= 2;
 
+  const latestPeriodProv =
+    latest?.provenanceJson.revenue ??
+    latest?.provenanceJson.operatingCashFlow ??
+    latest?.provenanceJson.netIncome ??
+    latest?.provenanceJson.totalLiquidity ??
+    latestLiquidityPeriod?.provenanceJson.totalLiquidity ??
+    null;
+  const latestPeriodForm = latestPeriodProv?.form ?? null;
+  const latestPeriodFiled =
+    getLatestFiledDate(latest) ?? latestPeriodProv?.filed ?? null;
+  const latestLiquidityIncludesShortTermInv = latestLiquidityPeriod
+    ? latestLiquidityPeriod.shortTermInvestments !== null ||
+      COMBINED_LIQUIDITY_TAGS.has(
+        latestLiquidityPeriod.provenanceJson.totalLiquidity?.tag ?? "",
+      )
+    : undefined;
+  const hasNewerEarnings8k =
+    Boolean(input.latestEarnings8k?.filingDate) &&
+    Boolean(latestPeriodFiled) &&
+    input.latestEarnings8k!.filingDate > latestPeriodFiled!;
+
   return {
     entityClass,
     isIndexable,
@@ -443,14 +517,31 @@ export function computeHealthSnapshot(
       entityClass,
       currency: input.currency,
       latestPeriodEnd: latest?.periodEnd ?? null,
+      latestPeriodForm,
+      latestPeriodFiled,
       totalLiquidityUsd,
       totalLiquidityNative: latestLiquidityNative,
+      latestCashNative: latestLiquidityPeriod?.cashAndEquivalents ?? null,
+      latestShortTermInvestmentsNative:
+        latestLiquidityPeriod?.shortTermInvestments ?? null,
+      latestDebtNative,
+      latestLiquidityIncludesShortTermInv,
+      newerEarnings8kDate: hasNewerEarnings8k
+        ? input.latestEarnings8k!.filingDate
+        : null,
+      newerEarnings8kAccn: hasNewerEarnings8k
+        ? input.latestEarnings8k!.accn
+        : null,
+      newerEarnings8kDoc: hasNewerEarnings8k
+        ? input.latestEarnings8k!.primaryDocument
+        : null,
       isCashFlowPositive,
       cashRunwayMonths,
       quarterlyBurnUsd,
       shareDilution1yPct,
       possibleReverseSplit,
       debtToCashRatio,
+      netCashUsd,
       fcfTtmUsd,
       offeringFilings12m: input.offeringFilings12m,
       insiderBuyCount90d: input.insiderBuyCount90d,

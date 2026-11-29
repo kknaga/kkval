@@ -27,9 +27,16 @@ export interface NormalizedPeriod {
   provenanceJson: PeriodProvenanceMap;
 }
 
+export interface DetectedSplitEvent {
+  cutoffFiled: string;
+  ratio: number;
+  observations: number;
+}
+
 export interface NormalizationResult {
   currency: string;
   taxonomies: string[];
+  detectedSplits: DetectedSplitEvent[];
   annual: NormalizedPeriod[];
   quarterly: NormalizedPeriod[];
 }
@@ -65,7 +72,9 @@ const TAG_LISTS: Record<
   | "debtCombined"
   | "debtNoncurrent"
   | "debtCurrent"
-  | "sharesOutstanding",
+  | "sharesInstantBs"
+  | "sharesInstantCover"
+  | "sharesDuration",
   TagCandidate[]
 > = {
   revenue: [
@@ -116,12 +125,16 @@ const TAG_LISTS: Record<
   shortTermInvestments: [
     { taxonomy: "us-gaap", tag: "MarketableSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "ShortTermInvestments" },
+    { taxonomy: "us-gaap", tag: "DebtSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "AvailableForSaleSecuritiesDebtSecuritiesCurrent" },
+    { taxonomy: "us-gaap", tag: "AvailableForSaleSecuritiesCurrent" },
+    { taxonomy: "us-gaap", tag: "OtherShortTermInvestments" },
     { taxonomy: "ifrs-full", tag: "OtherCurrentFinancialAssets" },
   ],
   combinedCashAndShortTerm: [
     { taxonomy: "us-gaap", tag: "CashCashEquivalentsAndShortTermInvestments" },
     { taxonomy: "us-gaap", tag: "CashAndMarketableSecurities" },
+    { taxonomy: "us-gaap", tag: "CashCashEquivalentsAndMarketableSecurities" },
   ],
   operatingCashFlow: [
     { taxonomy: "us-gaap", tag: "NetCashProvidedByUsedInOperatingActivities" },
@@ -151,21 +164,25 @@ const TAG_LISTS: Record<
   ],
   debtNoncurrent: [
     { taxonomy: "us-gaap", tag: "LongTermDebtNoncurrent" },
-    { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligationsCurrent" },
     { taxonomy: "ifrs-full", tag: "NoncurrentPortionOfNoncurrentBorrowings" },
   ],
   debtCurrent: [
     { taxonomy: "us-gaap", tag: "LongTermDebtCurrent" },
+    { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligationsCurrent" },
     { taxonomy: "us-gaap", tag: "ShortTermBorrowings" },
     { taxonomy: "us-gaap", tag: "DebtCurrent" },
     { taxonomy: "ifrs-full", tag: "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings" },
   ],
-  sharesOutstanding: [
+  sharesInstantBs: [
     { taxonomy: "us-gaap", tag: "CommonStockSharesOutstanding" },
-    { taxonomy: "dei", tag: "EntityCommonStockSharesOutstanding" },
-    { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfDilutedSharesOutstanding" },
-    { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfSharesOutstandingBasic" },
     { taxonomy: "ifrs-full", tag: "NumberOfSharesOutstanding" },
+  ],
+  sharesInstantCover: [
+    { taxonomy: "dei", tag: "EntityCommonStockSharesOutstanding" },
+  ],
+  sharesDuration: [
+    { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfSharesOutstandingBasic" },
+    { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfDilutedSharesOutstanding" },
     { taxonomy: "ifrs-full", tag: "WeightedAverageShares" },
   ],
 };
@@ -272,6 +289,7 @@ function collectInstantFacts(
 
     for (const r of rows) {
       if (!ALLOWED_FORMS.has(r.form)) continue;
+      if (r.start) continue;
       if (!r.end || typeof r.val !== "number" || !Number.isFinite(r.val)) continue;
       const wrapped: TaggedFact = {
         entry: r,
@@ -312,14 +330,14 @@ interface DurationSeriesResult {
 function collectDurationFacts(
   facts: SecCompanyFactsJson["facts"],
   candidates: TagCandidate[],
-  currency: string,
+  unitKey: string,
 ): DurationSeriesResult {
   // Deduplicate by exact (start, end) keeping latest filed
   const bestBySpan = new Map<string, TaggedFact>();
 
   candidates.forEach((cand, priority) => {
     const tagObj = facts[cand.taxonomy]?.[cand.tag];
-    const rows = tagObj?.units?.[currency];
+    const rows = tagObj?.units?.[unitKey];
     if (!rows) return;
 
     for (const r of rows) {
@@ -332,7 +350,7 @@ function collectDurationFacts(
         entry: r,
         taxonomy: cand.taxonomy,
         tag: cand.tag,
-        unit: currency,
+        unit: unitKey,
         priority,
       };
       const existing = bestBySpan.get(spanKey);
@@ -487,6 +505,226 @@ function findClosestInstant(
   return best;
 }
 
+/**
+ * Match DEI cover-page share count dates (reported a few weeks after period end).
+ * Restricts to [-7, +45] days from targetEnd so Q2 never picks up Q1's cover page.
+ */
+function findClosestCoverShares(
+  map: Map<string, FactProvenance>,
+  targetEnd: string,
+): FactProvenance | undefined {
+  const exact = map.get(targetEnd);
+  if (exact) return exact;
+  let best: FactProvenance | undefined;
+  let bestAbs = Infinity;
+  for (const [end, prov] of map.entries()) {
+    const signedDays = daysBetween(targetEnd, end);
+    if (signedDays >= -7 && signedDays <= 45) {
+      const absDiff = Math.abs(signedDays);
+      if (absDiff < bestAbs) {
+        best = prov;
+        bestAbs = absDiff;
+      }
+    }
+  }
+  return best;
+}
+
+const SPLIT_CHECK_TAGS: TagCandidate[] = [
+  { taxonomy: "us-gaap", tag: "CommonStockSharesOutstanding" },
+  { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfSharesOutstandingBasic" },
+  { taxonomy: "us-gaap", tag: "WeightedAverageNumberOfDilutedSharesOutstanding" },
+  { taxonomy: "ifrs-full", tag: "NumberOfSharesOutstanding" },
+  { taxonomy: "ifrs-full", tag: "WeightedAverageShares" },
+];
+
+const FRACTIONAL_FORWARD_SPLITS: Array<[number, number]> = [
+  [3, 2],
+  [5, 4],
+  [4, 3],
+  [5, 2],
+  [7, 4],
+  [7, 2],
+];
+
+const FRACTIONAL_REVERSE_SPLITS: Array<[number, number]> = [
+  [2, 3],
+  [3, 4],
+  [2, 5],
+];
+
+function snapSplitRatio(
+  ratio: number,
+): { canonical: number; relErr: number } | null {
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
+  // Reject 0.001 / 1000 unit-scaling typos and minor share-count fluctuations
+  if (ratio < 0.004 || ratio > 200) return null;
+  if (ratio > 0.85 && ratio < 1.2) return null;
+
+  if (ratio >= 1.2) {
+    const nearestInt = Math.round(ratio);
+    if (nearestInt >= 2 && nearestInt <= 200) {
+      const relErr = Math.abs(ratio - nearestInt) / nearestInt;
+      if (relErr <= 0.015) return { canonical: nearestInt, relErr };
+    }
+    for (const [n, d] of FRACTIONAL_FORWARD_SPLITS) {
+      const target = n / d;
+      const relErr = Math.abs(ratio - target) / target;
+      if (relErr <= 0.01) return { canonical: target, relErr };
+    }
+    return null;
+  }
+
+  const inv = 1 / ratio;
+  const nearestInt = Math.round(inv);
+  if (nearestInt >= 2 && nearestInt <= 250) {
+    const relErr = Math.abs(inv - nearestInt) / nearestInt;
+    if (relErr <= 0.015) return { canonical: 1 / nearestInt, relErr };
+  }
+  for (const [n, d] of FRACTIONAL_REVERSE_SPLITS) {
+    const target = n / d;
+    const relErr = Math.abs(ratio - target) / target;
+    if (relErr <= 0.01) return { canonical: target, relErr };
+  }
+  return null;
+}
+
+export function detectStockSplits(
+  facts: SecCompanyFactsJson["facts"],
+): DetectedSplitEvent[] {
+  interface SplitObservation {
+    oldFiled: string;
+    newFiled: string;
+    canonical: number;
+    relErr: number;
+  }
+
+  const obs: SplitObservation[] = [];
+
+  for (const cand of SPLIT_CHECK_TAGS) {
+    const rows = facts[cand.taxonomy]?.[cand.tag]?.units?.shares;
+    if (!rows || rows.length === 0) continue;
+
+    const bySpan = new Map<string, SecFactEntry[]>();
+    for (const r of rows) {
+      if (!ALLOWED_FORMS.has(r.form)) continue;
+      if (!r.end || !r.filed || typeof r.val !== "number" || !(r.val > 0)) continue;
+      const spanKey = `${r.start ?? "INST"}|${r.end}`;
+      const arr = bySpan.get(spanKey) ?? [];
+      arr.push(r);
+      bySpan.set(spanKey, arr);
+    }
+
+    for (const list of bySpan.values()) {
+      const byFiled = new Map<string, SecFactEntry>();
+      for (const r of list) {
+        const prev = byFiled.get(r.filed);
+        if (!prev || r.form.endsWith("/A")) {
+          byFiled.set(r.filed, r);
+        }
+      }
+      const sorted = Array.from(byFiled.values()).sort((a, b) =>
+        a.filed.localeCompare(b.filed),
+      );
+      for (let i = 1; i < sorted.length; i++) {
+        const ratio = sorted[i].val / sorted[i - 1].val;
+        const snapped = snapSplitRatio(ratio);
+        if (snapped) {
+          obs.push({
+            oldFiled: sorted[i - 1].filed,
+            newFiled: sorted[i].filed,
+            canonical: snapped.canonical,
+            relErr: snapped.relErr,
+          });
+        }
+      }
+    }
+  }
+
+  obs.sort((a, b) => a.newFiled.localeCompare(b.newFiled));
+
+  interface SplitCluster {
+    canonical: number;
+    maxOldFiled: string;
+    minNewFiled: string;
+    count: number;
+    minRelErr: number;
+  }
+
+  const clusters: SplitCluster[] = [];
+  for (const o of obs) {
+    let matched: SplitCluster | null = null;
+    for (const c of clusters) {
+      const ratioDiff =
+        Math.abs(c.canonical - o.canonical) / Math.max(c.canonical, o.canonical);
+      if (ratioDiff < 0.001) {
+        const nextMaxOld =
+          c.maxOldFiled > o.oldFiled ? c.maxOldFiled : o.oldFiled;
+        const nextMinNew =
+          c.minNewFiled < o.newFiled ? c.minNewFiled : o.newFiled;
+        if (nextMaxOld < nextMinNew) {
+          matched = c;
+          break;
+        }
+      }
+    }
+    if (matched) {
+      if (o.oldFiled > matched.maxOldFiled) matched.maxOldFiled = o.oldFiled;
+      if (o.newFiled < matched.minNewFiled) matched.minNewFiled = o.newFiled;
+      matched.count++;
+      if (o.relErr < matched.minRelErr) matched.minRelErr = o.relErr;
+    } else {
+      clusters.push({
+        canonical: o.canonical,
+        maxOldFiled: o.oldFiled,
+        minNewFiled: o.newFiled,
+        count: 1,
+        minRelErr: o.relErr,
+      });
+    }
+  }
+
+  return clusters
+    .filter(
+      (c) =>
+        c.count >= 2 ||
+        (c.minRelErr <= 0.003 && (c.canonical >= 2 || c.canonical <= 0.5)),
+    )
+    .map((c) => ({
+      cutoffFiled: c.minNewFiled,
+      ratio: c.canonical,
+      observations: c.count,
+    }))
+    .sort((a, b) => a.cutoffFiled.localeCompare(b.cutoffFiled));
+}
+
+function computeSplitFactorForFiled(
+  filed: string,
+  splits: DetectedSplitEvent[],
+): number {
+  let factor = 1;
+  for (const s of splits) {
+    if (filed < s.cutoffFiled) {
+      factor *= s.ratio;
+    }
+  }
+  return factor;
+}
+
+function applySplitAdjustment(
+  prov: FactProvenance,
+  splits: DetectedSplitEvent[],
+): FactProvenance {
+  if (splits.length === 0) return prov;
+  const factor = computeSplitFactorForFiled(prov.filed, splits);
+  if (Math.abs(factor - 1) < 1e-6) return prov;
+  return {
+    ...prov,
+    val: prov.val * factor,
+    splitAdjustedFactor: Math.round(factor * 1_000_000) / 1_000_000,
+  };
+}
+
 export function normalizeCompanyFacts(
   companyFacts: SecCompanyFactsJson,
   options: { maxAnnual?: number; maxQuarterly?: number } = {},
@@ -494,6 +732,7 @@ export function normalizeCompanyFacts(
   const facts = companyFacts.facts ?? {};
   const taxonomies = Object.keys(facts);
   const currency = detectDominantCurrency(facts);
+  const detectedSplits = detectStockSplits(facts);
 
   const revenue = collectDurationFacts(facts, TAG_LISTS.revenue, currency);
   const costOfRevenue = collectDurationFacts(facts, TAG_LISTS.costOfRevenue, currency);
@@ -514,7 +753,14 @@ export function normalizeCompanyFacts(
   const debtCombined = collectInstantFacts(facts, TAG_LISTS.debtCombined, currency, "currency");
   const debtNoncurrent = collectInstantFacts(facts, TAG_LISTS.debtNoncurrent, currency, "currency");
   const debtCurrent = collectInstantFacts(facts, TAG_LISTS.debtCurrent, currency, "currency");
-  const shares = collectInstantFacts(facts, TAG_LISTS.sharesOutstanding, currency, "shares");
+  const sharesInstantBs = collectInstantFacts(facts, TAG_LISTS.sharesInstantBs, currency, "shares");
+  const sharesInstantCover = collectInstantFacts(
+    facts,
+    TAG_LISTS.sharesInstantCover,
+    currency,
+    "shares",
+  );
+  const sharesDuration = collectDurationFacts(facts, TAG_LISTS.sharesDuration, "shares");
 
   const buildPeriods = (
     periodType: PeriodType,
@@ -558,7 +804,14 @@ export function normalizeCompanyFacts(
       const debtCombP = findClosestInstant(debtCombined, end);
       const debtNcP = findClosestInstant(debtNoncurrent, end);
       const debtCurrP = findClosestInstant(debtCurrent, end);
-      const sharesP = findClosestInstant(shares, end, 45);
+
+      const rawSharesP =
+        findClosestInstant(sharesInstantBs, end, 7) ??
+        findClosestCoverShares(sharesInstantCover, end) ??
+        (periodType === "annual" ? sharesDuration.annual : sharesDuration.quarterly).get(end);
+      const sharesP = rawSharesP
+        ? applySplitAdjustment(rawSharesP, detectedSplits)
+        : undefined;
 
       if (revP) prov.revenue = revP;
       if (gpDirectP) prov.grossProfit = gpDirectP;
@@ -575,15 +828,24 @@ export function normalizeCompanyFacts(
         gpDirectP?.val ?? (revP && costP ? revP.val - costP.val : null);
 
       let liquidityVal: number | null = null;
-      if (cashP && stInvP) {
-        liquidityVal = cashP.val + stInvP.val;
-        prov.totalLiquidity = cashP;
-      } else if (combCashP) {
+      let shortTermInvestmentsVal: number | null = stInvP?.val ?? null;
+      if (
+        combCashP &&
+        (!(cashP && stInvP) || combCashP.val >= (cashP.val + stInvP.val) * 0.99)
+      ) {
         liquidityVal = combCashP.val;
         prov.totalLiquidity = combCashP;
+        if (cashP && combCashP.val > cashP.val) {
+          shortTermInvestmentsVal = combCashP.val - cashP.val;
+        }
+      } else if (cashP && stInvP) {
+        liquidityVal = cashP.val + stInvP.val;
+        prov.totalLiquidity = cashP;
+        shortTermInvestmentsVal = stInvP.val;
       } else if (cashP) {
         liquidityVal = cashP.val;
         prov.totalLiquidity = cashP;
+        shortTermInvestmentsVal = null;
       }
 
       const capexAbs = capexP ? Math.abs(capexP.val) : null;
@@ -623,7 +885,7 @@ export function normalizeCompanyFacts(
         operatingIncome: opP?.val ?? null,
         netIncome: niP?.val ?? null,
         cashAndEquivalents: cashP?.val ?? null,
-        shortTermInvestments: stInvP?.val ?? null,
+        shortTermInvestments: shortTermInvestmentsVal,
         totalLiquidity: liquidityVal,
         operatingCashFlow: ocfP?.val ?? null,
         capex: capexAbs,
@@ -641,6 +903,7 @@ export function normalizeCompanyFacts(
   return {
     currency,
     taxonomies,
+    detectedSplits,
     annual: buildPeriods("annual", options.maxAnnual ?? 8),
     quarterly: buildPeriods("quarterly", options.maxQuarterly ?? 16),
   };

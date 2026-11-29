@@ -20,6 +20,9 @@ export function ProvenanceTable({
 }: ProvenanceTableProps) {
   const rows = periods.slice(0, 6);
   if (rows.length === 0) return null;
+  const hasSplitAdjustedRows = rows.some(
+    (p) => p.provenanceJson.sharesOutstanding?.splitAdjustedFactor != null,
+  );
 
   return (
     <section className="rounded-2xl border border-zinc-200/90 bg-white p-6 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70">
@@ -28,6 +31,7 @@ export function ProvenanceTable({
       </h2>
       <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
         {msg.provenanceNote}
+        {hasSplitAdjustedRows ? ` (${msg.splitAdjustedNote})` : ""}
       </p>
 
       <div className="mt-6 overflow-x-auto">
@@ -56,6 +60,26 @@ export function ProvenanceTable({
                 ? buildSecFilingUrl(cik, primaryProv.accn)
                 : null;
 
+              const cashProv = p.provenanceJson.cashAndEquivalents;
+              const stInvProv = p.provenanceJson.shortTermInvestments;
+              const liqProv = p.provenanceJson.totalLiquidity;
+              const liquidityTitle =
+                cashProv && stInvProv
+                  ? `${cashProv.tag} (${formatCompactCurrency(cashProv.val, currency, locale)}) + ${stInvProv.tag} (${formatCompactCurrency(stInvProv.val, currency, locale)})`
+                  : liqProv
+                    ? p.shortTermInvestments === null &&
+                      liqProv.tag === cashProv?.tag
+                      ? `${liqProv.tag} (${msg.cashOnlyNote})`
+                      : liqProv.tag
+                    : undefined;
+
+              const sharesProv = p.provenanceJson.sharesOutstanding;
+              const sharesTitle = sharesProv
+                ? sharesProv.splitAdjustedFactor != null
+                  ? `${sharesProv.tag} (${msg.splitAdjustedNote} ×${sharesProv.splitAdjustedFactor})`
+                  : sharesProv.tag
+                : undefined;
+
               return (
                 <tr key={`${p.periodType}-${p.periodEnd}`}>
                   <td className="tabular-nums whitespace-nowrap py-4 pr-4 font-medium text-zinc-800 dark:text-zinc-200">
@@ -75,7 +99,7 @@ export function ProvenanceTable({
                   </td>
                   <td
                     className="tabular-nums whitespace-nowrap py-4 pr-4 text-right"
-                    title={p.provenanceJson.totalLiquidity?.tag}
+                    title={liquidityTitle}
                   >
                     {formatCompactCurrency(p.totalLiquidity, currency, locale)}
                   </td>
@@ -96,9 +120,17 @@ export function ProvenanceTable({
                   </td>
                   <td
                     className="tabular-nums whitespace-nowrap py-4 pr-4 text-right"
-                    title={p.provenanceJson.sharesOutstanding?.tag}
+                    title={sharesTitle}
                   >
                     {formatCompactNumber(p.sharesOutstanding, locale)}
+                    {sharesProv?.splitAdjustedFactor != null && (
+                      <span
+                        className="ml-0.5 text-xs text-zinc-400"
+                        aria-label={msg.splitAdjustedNote}
+                      >
+                        *
+                      </span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap py-4 text-right">
                     {secUrl && primaryProv ? (

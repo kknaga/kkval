@@ -1,3 +1,4 @@
+import type { CompanyRow } from "@/db/schema";
 import {
   fetchCompanyFacts,
   fetchSubmissions,
@@ -10,10 +11,13 @@ import { loadFxRatesMap } from "@/lib/sec/fx";
 import { lookupSecTicker } from "@/lib/sec/ticker-directory";
 
 const FAILURE_COOLDOWN_MS = 5 * 60 * 1000;
+const STALE_COMPANY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+const STALE_REFRESH_COOLDOWN_MS = 60 * 60 * 1000;
 
 interface OnDemandState {
   inFlightByCik: Map<string, Promise<boolean>>;
   recentFailureByCik: Map<string, number>;
+  recentRefreshByCik: Map<string, number>;
   form4BackfillInFlight: Set<string>;
 }
 
@@ -26,6 +30,7 @@ function getState(): OnDemandState {
     globalForOnDemand.__kkvalOnDemand = {
       inFlightByCik: new Map(),
       recentFailureByCik: new Map(),
+      recentRefreshByCik: new Map(),
       form4BackfillInFlight: new Set(),
     };
   }
@@ -99,4 +104,56 @@ export async function ensureCompanyIngested(rawTicker: string): Promise<boolean>
 
   state.inFlightByCik.set(row.cik, job);
   return job;
+}
+
+/**
+ * Stale-while-revalidate background refresh for already-indexed companies.
+ * Never blocks SSR; guards against repeated fetches with an hourly per-CIK cooldown.
+ */
+export function refreshCompanyIfStale(company: CompanyRow): void {
+  const updatedAtMs =
+    company.updatedAt instanceof Date
+      ? company.updatedAt.getTime()
+      : Date.parse(String(company.updatedAt));
+  if (!Number.isFinite(updatedAtMs)) return;
+  if (Date.now() - updatedAtMs < STALE_COMPANY_MAX_AGE_MS) return;
+
+  const state = getState();
+  if (state.inFlightByCik.has(company.cik)) return;
+  const lastAttempt = state.recentRefreshByCik.get(company.cik);
+  if (lastAttempt && Date.now() - lastAttempt < STALE_REFRESH_COOLDOWN_MS) {
+    return;
+  }
+
+  state.recentRefreshByCik.set(company.cik, Date.now());
+  const job = (async () => {
+    try {
+      const [submissions, facts, fxRates] = await Promise.all([
+        fetchSubmissions(company.cik),
+        fetchCompanyFacts(company.cik),
+        loadFxRatesMap(),
+      ]);
+      if (!submissions) return false;
+      await upsertCompanyAndHealth({
+        tickerRow: {
+          cik: company.cik,
+          ticker: company.ticker,
+          name: company.name,
+          exchange: company.exchange,
+        },
+        submissions,
+        facts,
+        fxRates,
+        fetchForm4s: false,
+      });
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state.inFlightByCik.delete(company.cik);
+    }
+  })();
+
+  state.inFlightByCik.set(company.cik, job);
+  void job.catch(() => {});
 }

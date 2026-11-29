@@ -71,7 +71,13 @@ export default async function MethodologyPage({
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
             <strong>Total Liquidity:</strong> Cash &amp; Cash Equivalents plus
-            Current Marketable Securities / Short-Term Investments.
+            Current Marketable Securities / Short-Term Investments (including{" "}
+            <code>MarketableSecuritiesCurrent</code>,{" "}
+            <code>ShortTermInvestments</code>,{" "}
+            <code>DebtSecuritiesCurrent</code>,{" "}
+            <code>AvailableForSaleSecuritiesDebtSecuritiesCurrent</code>, and
+            combined cash-and-investments tags). When a filing reports only cash
+            and equivalents, the card labels it accordingly.
           </li>
           <li>
             <strong>Cash Runway (Months):</strong>{" "}
@@ -84,12 +90,22 @@ export default async function MethodologyPage({
             Expenditures (<code>PaymentsToAcquirePropertyPlantAndEquipment</code>).
           </li>
           <li>
-            <strong>Share Dilution &amp; Reverse-Split Guard:</strong>{" "}
-            Year-over-year percentage change in reported common shares
-            outstanding, paired with a 12-month count of shelf/offering filings
-            (<code>S-3</code>, <code>424B5</code>, <code>424B3</code>,{" "}
-            <code>S-1</code>). Sudden single-period drops of 40% or more are
-            flagged as potential reverse stock splits.
+            <strong>Share Dilution, Split Adjustment &amp; Reverse-Split Guard:</strong>{" "}
+            Historical share counts are automatically normalized for forward and
+            reverse stock splits detected from comparative SEC restatements
+            across 10-K/10-Q filings. Year-over-year percentage change in
+            reported common shares outstanding is paired with a 12-month count
+            of shelf/offering filings (<code>S-3</code>, <code>424B5</code>,{" "}
+            <code>424B3</code>, <code>S-1</code>). Sudden recent drops of 40% or
+            more are flagged as potential reverse stock splits.
+          </li>
+          <li>
+            <strong>Earnings Release Freshness (Item 2.02 Form 8-K):</strong>{" "}
+            Structured XBRL facts become available when a company files its
+            quarterly <code>10-Q</code> or annual <code>10-K</code>. When a
+            newer Item 2.02 earnings <code>8-K</code> has been filed after the
+            latest XBRL period, we display a direct link to that filing on SEC
+            EDGAR.
           </li>
           <li>
             <strong>Sector Exclusions:</strong> SPACs (SIC 6770) and banks /

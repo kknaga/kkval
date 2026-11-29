@@ -65,9 +65,25 @@ describe("i18n and SEO routing helpers", () => {
     for (const loc of SUPPORTED_LOCALES) {
       const msg = getMessages(loc.slug);
       assert.ok(msg.nav.screeners.length > 0);
+      assert.ok(msg.company.asOfPeriod.includes("{date}"));
+      assert.ok(msg.company.cashOnlyNote.length > 0);
+      assert.ok(msg.company.cashBreakdown.includes("{cash}"));
+      assert.ok(msg.company.debtBreakdown.includes("{debt}"));
+      assert.ok(msg.company.newerEarningsBanner.includes("{date}"));
+      assert.ok(msg.company.viewSecFiling.length > 0);
+      assert.ok(msg.company.splitAdjustedNote.length > 0);
+      assert.ok(msg.company.latestXbrlPeriod.length > 0);
+
       const summary = renderHealthSummary(sample, loc.slug);
       assert.ok(summary.includes("RGTI"));
       assert.ok(summary.includes("14.5"));
+
+      const cashOnlySummary = renderHealthSummary(
+        { ...sample, latestLiquidityIncludesShortTermInv: false },
+        "en",
+      );
+      assert.ok(cashOnlySummary.includes("cash & equivalents"));
+      assert.ok(!cashOnlySummary.includes("short-term investments"));
     }
   });
 });

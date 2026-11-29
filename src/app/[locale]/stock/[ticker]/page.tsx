@@ -245,6 +245,12 @@ export default async function StockPage({ params }: PageProps) {
                 <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-950">
                   {currency}
                 </span>
+                {snapshot?.summaryDataJson.latestPeriodEnd && (
+                  <span>
+                    {msg.company.latestXbrlPeriod}:{" "}
+                    {snapshot.summaryDataJson.latestPeriodEnd}
+                  </span>
+                )}
                 {company.lastFilingDate && (
                   <span>Last SEC filing: {company.lastFilingDate}</span>
                 )}

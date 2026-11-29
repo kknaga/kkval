@@ -121,6 +121,15 @@ export const esMessages: Messages = {
     metricCapex: "CapEx",
     metricShares: "Acciones",
     faqTitle: "Preguntas Clave según los Reportes SEC",
+    asOfPeriod: "Al {date}",
+    cashOnlyNote: "Solo efectivo y equivalentes",
+    cashBreakdown: "Efectivo {cash} + Inv. CP {stInv}",
+    debtBreakdown: "Deuda {debt} • Caja neta {netCash}",
+    newerEarningsBanner:
+      "Se presentó un comunicado de resultados Form 8-K más reciente el {date}. Las métricas XBRL reflejan el último {form} (período cerrado el {periodEnd}) hasta la próxima presentación 10-Q/10-K.",
+    viewSecFiling: "Ver 8-K en SEC EDGAR →",
+    splitAdjustedNote: "Ajustado por split",
+    latestXbrlPeriod: "Último período XBRL",
   },
   compare: {
     heading: "{tickerA} vs {tickerB} — Comparativa de Salud Financiera",

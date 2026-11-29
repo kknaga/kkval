@@ -121,6 +121,15 @@ export const koMessages: Messages = {
     metricCapex: "설비투자",
     metricShares: "주식수",
     faqTitle: "SEC 공시 기준 핵심 질문",
+    asOfPeriod: "{date} 기준",
+    cashOnlyNote: "현금 및 현금성자산만 포함",
+    cashBreakdown: "현금 {cash} + 단기투자 {stInv}",
+    debtBreakdown: "총부채 {debt} • 순현금 {netCash}",
+    newerEarningsBanner:
+      "{date}에 더 최신 Form 8-K 실적 공시가 제출되었습니다. 주요 XBRL 지표는 다음 10-Q/10-K 제출 전까지 직전 {form}({periodEnd} 결산)을 반영합니다.",
+    viewSecFiling: "SEC EDGAR에서 8-K 보기 →",
+    splitAdjustedNote: "액면분할·병합 조정",
+    latestXbrlPeriod: "최신 XBRL 결산기",
   },
   compare: {
     heading: "{tickerA} vs {tickerB} — 재무 건전성 비교",
