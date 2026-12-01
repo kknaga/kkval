@@ -81,7 +81,7 @@ function InteractiveFinancialChart({
   pickA,
   pickB,
   colorA,
-  colorB = "#3b82f6",
+  colorB = "#2b5b84",
   formatVal,
   formatAxisVal,
   tapBarHint,
@@ -103,11 +103,11 @@ function InteractiveFinancialChart({
 
   if (vals.length === 0) {
     return (
-      <div className="rounded-2xl border border-zinc-200 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
-        <div className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+      <div className="rounded-md border border-rule bg-surface p-4 sm:p-6">
+        <div className="font-display text-base font-bold text-ink">
           {title}
         </div>
-        <p className="mt-8 text-center text-xs text-zinc-400">—</p>
+        <p className="mt-8 text-center font-mono text-xs text-muted">—</p>
       </div>
     );
   }
@@ -172,35 +172,35 @@ function InteractiveFinancialChart({
     activeIdx !== null && activeIdx >= Math.ceil(ordered.length / 2);
 
   return (
-    <div className="relative rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/70">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <div className="relative rounded-md border border-rule bg-surface p-4 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-rule pb-3">
         <div>
-          <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+          <h3 className="font-display text-base font-bold text-ink sm:text-lg">
             {title}
           </h3>
-          <div className="mt-0.5 text-xs text-zinc-500 sm:text-[11px] dark:text-zinc-400">
+          <div className="mt-0.5 font-mono text-xs text-muted sm:text-[11px]">
             {readoutPeriod ? readoutPeriod.periodEnd : ""}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-[11px] text-zinc-500 dark:text-zinc-400">
-          <span className="inline-flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted sm:text-[11px]">
+          <span className="inline-flex items-center gap-1.5">
             <span
-              className="h-2 w-2 rounded-xs"
+              className="h-2.5 w-2.5 rounded-[2px]"
               style={{ backgroundColor: colorA }}
             />
             {labelA}:{" "}
-            <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">
+            <strong className="tabular-nums font-mono text-ink">
               {formatVal(readoutA)}
             </strong>
           </span>
           {labelB && pickB && (
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <span
-                className="h-2 w-2 rounded-xs"
+                className="h-2.5 w-2.5 rounded-[2px]"
                 style={{ backgroundColor: colorB }}
               />
               {labelB}:{" "}
-              <strong className="tabular-nums text-zinc-900 dark:text-zinc-100">
+              <strong className="tabular-nums font-mono text-ink">
                 {formatVal(readoutB)}
               </strong>
             </span>
@@ -209,7 +209,7 @@ function InteractiveFinancialChart({
       </div>
 
       <div
-        className="relative mt-2"
+        className="relative mt-3"
         onMouseLeave={() => setHoveredIdx(null)}
       >
         <svg
@@ -230,15 +230,15 @@ function InteractiveFinancialChart({
                   y2={y}
                   stroke="currentColor"
                   strokeDasharray="2 3"
-                  className="text-zinc-200 dark:text-zinc-800"
+                  className="text-rule"
                   strokeWidth={1}
                 />
                 <text
                   x={padL - 6}
                   y={y + 4}
                   textAnchor="end"
-                  fontSize="11"
-                  className="tabular-nums fill-zinc-400 dark:fill-zinc-500"
+                  fontSize="10.5"
+                  className="tabular-nums fill-muted font-mono"
                 >
                   {formatAxisVal(tickVal)}
                 </text>
@@ -253,8 +253,8 @@ function InteractiveFinancialChart({
             x2={W - padR}
             y2={zeroY}
             stroke="currentColor"
-            className="text-zinc-300 dark:text-zinc-700"
-            strokeWidth={1}
+            className="text-rule-strong/50"
+            strokeWidth={1.2}
           />
 
           {/* Bars + interactive column hit zones */}
@@ -280,9 +280,9 @@ function InteractiveFinancialChart({
                   y={y}
                   width={barW}
                   height={h}
-                  rx={2}
+                  rx={1.5}
                   fill={fill}
-                  opacity={activeIdx === null || isActive ? 1 : 0.45}
+                  opacity={activeIdx === null || isActive ? 1 : 0.42}
                 />
               );
             };
@@ -298,8 +298,8 @@ function InteractiveFinancialChart({
                     y={padT}
                     width={Math.max(4, slotW - 2)}
                     height={plotH}
-                    rx={4}
-                    className="fill-zinc-200/50 dark:fill-zinc-800/50"
+                    rx={2}
+                    className="fill-subtle/70"
                   />
                 )}
                 {pickB ? (
@@ -315,11 +315,11 @@ function InteractiveFinancialChart({
                     x={cx}
                     y={H - 6}
                     textAnchor="middle"
-                    fontSize="11"
+                    fontSize="10.5"
                     className={
                       isActive
-                        ? "font-semibold fill-zinc-800 dark:fill-zinc-200"
-                        : "fill-zinc-400 dark:fill-zinc-500"
+                        ? "fill-ink font-mono font-semibold"
+                        : "fill-muted font-mono"
                     }
                   >
                     {p.periodEnd.slice(2, 7)}
@@ -354,7 +354,7 @@ function InteractiveFinancialChart({
             <>
               <polyline
                 fill="none"
-                stroke="#d97706"
+                stroke="#9a6d1f"
                 strokeWidth={2}
                 strokeLinejoin="round"
                 points={trendPoints.map((pt) => `${pt.x},${pt.y}`).join(" ")}
@@ -366,8 +366,8 @@ function InteractiveFinancialChart({
                   cx={pt.x}
                   cy={pt.y}
                   r={activeIdx === idx ? 4.5 : 2.5}
-                  fill="#d97706"
-                  stroke="#ffffff"
+                  fill="#9a6d1f"
+                  stroke="#fbf8f2"
                   strokeWidth={1}
                   pointerEvents="none"
                 />
@@ -380,13 +380,13 @@ function InteractiveFinancialChart({
         {hoveredPeriod && (
           <div
             role="status"
-            className={`pointer-events-none absolute top-1 z-20 hidden w-56 rounded-lg border border-zinc-200 bg-white/95 p-2.5 text-[11px] shadow-lg backdrop-blur-xs sm:block dark:border-zinc-700 dark:bg-zinc-950/95 ${
+            className={`kk-double-rule-top pointer-events-none absolute top-1 z-20 hidden w-56 rounded-md border border-rule-strong bg-surface/95 p-2.5 text-[11px] shadow-xl backdrop-blur-xs sm:block ${
               alignRightTooltip ? "left-14" : "right-2"
             }`}
           >
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-1 font-semibold text-zinc-900 dark:border-zinc-800 dark:text-zinc-100">
+            <div className="flex items-center justify-between border-b border-rule pb-1 font-mono font-semibold text-ink">
               <span className="tabular-nums">{hoveredPeriod.periodEnd}</span>
-              <span className="text-[10px] font-normal text-zinc-500 dark:text-zinc-400">
+              <span className="text-[10px] font-normal text-muted">
                 {hoveredPeriod.periodType === "annual" ? "FY" : "Q"}
                 {hoveredPeriod.isDecumulated ? " • calc" : ""}
               </span>
@@ -394,28 +394,28 @@ function InteractiveFinancialChart({
 
             <div className="mt-1.5 space-y-1">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
+                <span className="inline-flex items-center gap-1.5 text-muted">
                   <span
-                    className="h-2 w-2 rounded-xs"
+                    className="h-2 w-2 rounded-[2px]"
                     style={{ backgroundColor: colorA }}
                   />
                   {labelA}
                 </span>
-                <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                <span className="tabular-nums font-mono font-semibold text-ink">
                   {formatVal(pickA(hoveredPeriod))}
                 </span>
               </div>
 
               {labelB && pickB && (
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-300">
+                  <span className="inline-flex items-center gap-1.5 text-muted">
                     <span
-                      className="h-2 w-2 rounded-xs"
+                      className="h-2 w-2 rounded-[2px]"
                       style={{ backgroundColor: colorB }}
                     />
                     {labelB}
                   </span>
-                  <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                  <span className="tabular-nums font-mono font-semibold text-ink">
                     {formatVal(pickB(hoveredPeriod))}
                   </span>
                 </div>
@@ -423,16 +423,14 @@ function InteractiveFinancialChart({
             </div>
 
             {readoutContext.length > 0 && (
-              <div className="mt-1.5 space-y-0.5 border-t border-zinc-200 pt-1.5 dark:border-zinc-800">
+              <div className="mt-1.5 space-y-0.5 border-t border-rule pt-1.5">
                 {readoutContext.map((row) => (
                   <div
                     key={row.label}
                     className="flex items-center justify-between gap-2 text-[10px]"
                   >
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      {row.label}
-                    </span>
-                    <span className="tabular-nums font-medium text-zinc-800 dark:text-zinc-200">
+                    <span className="text-muted">{row.label}</span>
+                    <span className="tabular-nums font-mono font-medium text-ink">
                       {row.value}
                     </span>
                   </div>
@@ -442,14 +440,14 @@ function InteractiveFinancialChart({
           </div>
         )}
 
-        {/* Mobile Inline Period Breakdown Panel (no overlapping floating box) */}
+        {/* Mobile Inline Period Breakdown Panel */}
         {readoutPeriod && (
-          <div className="mt-3 rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 text-xs sm:hidden dark:border-zinc-800 dark:bg-zinc-950/60">
-            <div className="flex items-center justify-between gap-2 border-b border-zinc-200/80 pb-1.5 dark:border-zinc-800">
-              <span className="tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+          <div className="mt-3 rounded-md border border-rule bg-subtle/50 p-3 text-xs sm:hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-rule pb-1.5">
+              <span className="tabular-nums font-mono font-semibold text-ink">
                 {readoutPeriod.periodEnd}
               </span>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              <span className="font-mono text-[11px] text-muted">
                 {readoutPeriod.periodType === "annual" ? "FY" : "Q"}
                 {readoutPeriod.isDecumulated ? " • calc" : ""}
               </span>
@@ -457,28 +455,28 @@ function InteractiveFinancialChart({
 
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                <div className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                   <span
-                    className="h-2 w-2 rounded-xs"
+                    className="h-2 w-2 rounded-[2px]"
                     style={{ backgroundColor: colorA }}
                   />
                   {labelA}
                 </div>
-                <div className="tabular-nums mt-0.5 font-semibold text-zinc-900 dark:text-zinc-100">
+                <div className="tabular-nums mt-0.5 font-mono font-semibold text-ink">
                   {formatVal(readoutA)}
                 </div>
               </div>
 
               {labelB && pickB && (
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <div className="inline-flex items-center gap-1.5 text-[11px] text-muted">
                     <span
-                      className="h-2 w-2 rounded-xs"
+                      className="h-2 w-2 rounded-[2px]"
                       style={{ backgroundColor: colorB }}
                     />
                     {labelB}
                   </div>
-                  <div className="tabular-nums mt-0.5 font-semibold text-zinc-900 dark:text-zinc-100">
+                  <div className="tabular-nums mt-0.5 font-mono font-semibold text-ink">
                     {formatVal(readoutB)}
                   </div>
                 </div>
@@ -486,13 +484,11 @@ function InteractiveFinancialChart({
             </div>
 
             {readoutContext.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-zinc-200/80 pt-2 text-[11px] dark:border-zinc-800">
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-2 text-[11px]">
                 {readoutContext.map((row) => (
                   <div key={row.label} className="inline-flex items-center gap-1">
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      {row.label}:
-                    </span>
-                    <span className="tabular-nums font-semibold text-zinc-800 dark:text-zinc-200">
+                    <span className="text-muted">{row.label}:</span>
+                    <span className="tabular-nums font-mono font-semibold text-ink">
                       {row.value}
                     </span>
                   </div>
@@ -501,9 +497,7 @@ function InteractiveFinancialChart({
             )}
 
             {activeIdx === null && (
-              <div className="mt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
-                {tapBarHint}
-              </div>
+              <div className="mt-2 text-[11px] text-muted">{tapBarHint}</div>
             )}
           </div>
         )}
@@ -547,23 +541,23 @@ export function FinancialCharts({
 
   return (
     <section id="charts" className="space-y-4 sm:space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
+      <div className="kk-double-rule-bottom flex flex-wrap items-center justify-between gap-3 pb-3">
+        <h2 className="font-display text-2xl font-bold text-ink">
           {labels.title}
         </h2>
         <div
           role="tablist"
-          className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-0.5 sm:rounded-lg dark:border-zinc-800 dark:bg-zinc-900"
+          className="inline-flex rounded-md border border-rule bg-subtle p-0.5"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === "annual"}
             onClick={() => setMode("annual")}
-            className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-3 sm:py-1 ${
+            className={`min-h-10 cursor-pointer rounded px-3.5 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
               mode === "annual"
-                ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100"
-                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                ? "bg-board text-board-ink shadow-xs"
+                : "text-muted hover:text-ink"
             }`}
           >
             {labels.annual}
@@ -573,10 +567,10 @@ export function FinancialCharts({
             role="tab"
             aria-selected={mode === "quarterly"}
             onClick={() => setMode("quarterly")}
-            className={`min-h-10 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors sm:min-h-0 sm:rounded-md sm:px-3 sm:py-1 ${
+            className={`min-h-10 cursor-pointer rounded px-3.5 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-colors sm:min-h-0 sm:px-3 sm:py-1 ${
               mode === "quarterly"
-                ? "bg-white text-zinc-900 shadow-xs dark:bg-zinc-800 dark:text-zinc-100"
-                : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                ? "bg-board text-board-ink shadow-xs"
+                : "text-muted hover:text-ink"
             }`}
           >
             {labels.quarterly}
@@ -598,10 +592,10 @@ export function FinancialCharts({
                   setActiveChartIdx(idx);
                 }}
                 aria-pressed={active}
-                className={`min-h-10 shrink-0 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`min-h-10 shrink-0 rounded border px-3 text-xs font-medium whitespace-nowrap transition-colors ${
                   active
-                    ? "border-emerald-500 bg-emerald-50 font-semibold text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                    : "border-zinc-200 bg-white text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+                    ? "border-bull bg-bull-bg font-semibold text-bull"
+                    : "border-rule bg-surface text-muted"
                 }`}
               >
                 {tabLabel}
@@ -613,7 +607,7 @@ export function FinancialCharts({
           type="button"
           onClick={() => setShowAllMobile((v) => !v)}
           aria-pressed={showAllMobile}
-          className="min-h-10 shrink-0 rounded-full border border-zinc-200 bg-zinc-100 px-3 text-xs font-semibold text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+          className="min-h-10 shrink-0 rounded border border-rule bg-subtle px-3 font-mono text-[11px] font-semibold text-ink"
         >
           {showAllMobile ? labels.singleChartView : labels.showAllCharts}
         </button>
@@ -628,8 +622,8 @@ export function FinancialCharts({
             labelB={labels.netIncome}
             pickA={(p) => p.revenue}
             pickB={(p) => p.netIncome}
-            colorA="#10b981"
-            colorB="#3b82f6"
+            colorA="#166534"
+            colorB="#2b5b84"
             formatVal={fmtCurr}
             formatAxisVal={fmtCurrAxis}
             tapBarHint={labels.tapBarHint}
@@ -667,8 +661,8 @@ export function FinancialCharts({
             labelB={labels.debt}
             pickA={(p) => p.totalLiquidity}
             pickB={(p) => p.totalDebt}
-            colorA="#14b8a6"
-            colorB="#f43f5e"
+            colorA="#157347"
+            colorB="#a6262c"
             formatVal={fmtCurr}
             formatAxisVal={fmtCurrAxis}
             tapBarHint={labels.tapBarHint}
@@ -701,8 +695,8 @@ export function FinancialCharts({
             labelB={labels.fcf}
             pickA={(p) => p.operatingCashFlow}
             pickB={(p) => p.freeCashFlow}
-            colorA="#0ea5e9"
-            colorB="#8b5cf6"
+            colorA="#1d5c7a"
+            colorB="#8a5f14"
             formatVal={fmtCurr}
             formatAxisVal={fmtCurrAxis}
             tapBarHint={labels.tapBarHint}
@@ -728,7 +722,7 @@ export function FinancialCharts({
             periods={periods}
             labelA={labels.shares}
             pickA={(p) => p.sharesOutstanding}
-            colorA="#f59e0b"
+            colorA="#b46914"
             formatVal={fmtShares}
             formatAxisVal={fmtSharesAxis}
             tapBarHint={labels.tapBarHint}

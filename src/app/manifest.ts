@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "kkval.com | SEC Company Health Check & Cash Runway",
+    name: "kkval.com | Stock Financial Health & Cash Runway",
     short_name: "kkval",
     description:
-      "Free SEC EDGAR health check, cash runway, share dilution, Form 4 insiders, and 13F institutional holders.",
+      "Check any US stock in seconds: cash runway, share dilution, free cash flow, debt vs. cash, and insider buying.",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#09090b",
-    theme_color: "#10b981",
+    background_color: "#0d120f",
+    theme_color: "#14532d",
     categories: ["finance", "utilities"],
     icons: [
       {

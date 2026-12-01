@@ -64,10 +64,10 @@ export function ThemeToggle({
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-700 transition-colors hover:bg-zinc-100 md:h-8 md:w-8 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-rule bg-page text-ink transition-colors hover:bg-subtle md:h-8 md:w-8"
     >
       {scheme === "dark" ? (
-        <Sun className="h-4 w-4" aria-hidden="true" />
+        <Sun className="h-4 w-4 text-brass" aria-hidden="true" />
       ) : (
         <Moon className="h-4 w-4" aria-hidden="true" />
       )}

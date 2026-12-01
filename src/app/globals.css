@@ -13,41 +13,135 @@
 
 :root {
   color-scheme: light dark;
-  --bg-page: #fafafa;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f4f4f5;
-  --text-primary: #18181b;
-  --text-muted: #71717a;
-  --border-subtle: #e4e4e7;
+  --bg-page: #f6f1e7;
+  --bg-surface: #fbf8f2;
+  --bg-subtle: #ede6d6;
+  --bg-board: #13261c;
+  --text-board: #f4eee2;
+  --text-primary: #171411;
+  --text-muted: #574f45;
+  --border-subtle: #d6cbb9;
+  --border-strong: #171411;
+  --accent-bull: #14532d;
+  --accent-bull-bg: #e6f2ea;
+  --accent-bull-border: #a7d4b8;
+  --accent-bear: #9b1c20;
+  --accent-bear-bg: #f9e8e8;
+  --accent-bear-border: #e3b2b4;
+  --accent-warn: #8a4b08;
+  --accent-warn-bg: #faf0dc;
+  --accent-warn-border: #e2c48d;
+  --accent-brass: #8a5f14;
+  --accent-brass-line: #b8892c;
 
   @media (prefers-color-scheme: dark) {
-    --bg-page: #09090b;
-    --bg-surface: #18181b;
-    --bg-subtle: #27272a;
-    --text-primary: #f4f4f5;
-    --text-muted: #a1a1aa;
-    --border-subtle: #27272a;
+    --bg-page: #0d120f;
+    --bg-surface: #141b17;
+    --bg-subtle: #1c2420;
+    --bg-board: #090f0c;
+    --text-board: #f4eee2;
+    --text-primary: #f2ece1;
+    --text-muted: #a8a092;
+    --border-subtle: #29342d;
+    --border-strong: #4a594f;
+    --accent-bull: #46c180;
+    --accent-bull-bg: #10281c;
+    --accent-bull-border: #1f4f36;
+    --accent-bear: #f06a70;
+    --accent-bear-bg: #2c1416;
+    --accent-bear-border: #5c2629;
+    --accent-warn: #e8a848;
+    --accent-warn-bg: #2b2110;
+    --accent-warn-border: #57411b;
+    --accent-brass: #dfb55c;
+    --accent-brass-line: #b68d3a;
   }
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
+    --bg-page: #0d120f;
+    --bg-surface: #141b17;
+    --bg-subtle: #1c2420;
+    --bg-board: #090f0c;
+    --text-board: #f4eee2;
+    --text-primary: #f2ece1;
+    --text-muted: #a8a092;
+    --border-subtle: #29342d;
+    --border-strong: #4a594f;
+    --accent-bull: #46c180;
+    --accent-bull-bg: #10281c;
+    --accent-bull-border: #1f4f36;
+    --accent-bear: #f06a70;
+    --accent-bear-bg: #2c1416;
+    --accent-bear-border: #5c2629;
+    --accent-warn: #e8a848;
+    --accent-warn-bg: #2b2110;
+    --accent-warn-border: #57411b;
+    --accent-brass: #dfb55c;
+    --accent-brass-line: #b68d3a;
   }
+
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
+    --bg-page: #f6f1e7;
+    --bg-surface: #fbf8f2;
+    --bg-subtle: #ede6d6;
+    --bg-board: #13261c;
+    --text-board: #f4eee2;
+    --text-primary: #171411;
+    --text-muted: #574f45;
+    --border-subtle: #d6cbb9;
+    --border-strong: #171411;
+    --accent-bull: #14532d;
+    --accent-bull-bg: #e6f2ea;
+    --accent-bull-border: #a7d4b8;
+    --accent-bear: #9b1c20;
+    --accent-bear-bg: #f9e8e8;
+    --accent-bear-border: #e3b2b4;
+    --accent-warn: #8a4b08;
+    --accent-warn-bg: #faf0dc;
+    --accent-warn-border: #e2c48d;
+    --accent-brass: #8a5f14;
+    --accent-brass-line: #b8892c;
   }
+}
+
+@theme inline {
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-board: var(--bg-board);
+  --color-board-ink: var(--text-board);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-rule: var(--border-subtle);
+  --color-rule-strong: var(--border-strong);
+  --color-bull: var(--accent-bull);
+  --color-bull-bg: var(--accent-bull-bg);
+  --color-bull-border: var(--accent-bull-border);
+  --color-bear: var(--accent-bear);
+  --color-bear-bg: var(--accent-bear-bg);
+  --color-bear-border: var(--accent-bear-border);
+  --color-warn: var(--accent-warn);
+  --color-warn-bg: var(--accent-warn-bg);
+  --color-warn-border: var(--accent-warn-border);
+  --color-brass: var(--accent-brass);
+  --color-brass-line: var(--accent-brass-line);
+  --font-display: var(--font-display), Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   html {
     scroll-padding-top: calc(4.25rem + env(safe-area-inset-top, 0px));
+    accent-color: var(--accent-bull);
   }
 
   body {
     background-color: var(--bg-page);
     color: var(--text-primary);
-    font-family:
-      ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: var(--font-sans);
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -79,15 +173,76 @@
   font-variant-numeric: tabular-nums;
 }
 
+.font-display {
+  font-family: var(--font-display);
+}
+
 .font-brand {
-  font-family: var(--font-brand), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-display);
+}
+
+.kk-double-rule-top {
+  border-top: 3px double var(--border-strong);
+}
+
+.kk-double-rule-bottom {
+  border-bottom: 3px double var(--border-strong);
+}
+
+.kk-split-flap {
+  position: relative;
+}
+
+.kk-split-flap::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: color-mix(in oklab, var(--border-subtle) 65%, transparent);
+  pointer-events: none;
+}
+
+@keyframes kk-ticker-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.kk-ticker-track {
+  display: flex;
+  width: max-content;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kk-ticker-track {
+    animation: kk-ticker-scroll 48s linear infinite;
+  }
+  .kk-ticker-shell:hover .kk-ticker-track,
+  .kk-ticker-shell:focus-within .kk-ticker-track,
+  .kk-ticker-shell[data-paused="true"] .kk-ticker-track {
+    animation-play-state: paused;
+  }
+}
+
+@media (forced-colors: active) {
+  .kk-double-rule-top,
+  .kk-double-rule-bottom {
+    border-color: CanvasText;
+  }
+  .kk-split-flap::after {
+    background: CanvasText;
+  }
 }
 
 .kk-select {
   background-color: var(--bg-subtle);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.5rem;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 
@@ -198,6 +353,6 @@
 }
 
 .kk-sheet-dialog::backdrop {
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 0.55);
   backdrop-filter: blur(2px);
 }

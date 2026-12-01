@@ -96,4 +96,26 @@ describe("i18n and SEO routing helpers", () => {
       assert.ok(!cashOnlySummary.includes("short-term investments"));
     }
   });
+
+  it("keeps user-facing copy free of source/pipeline jargon across all 7 languages", () => {
+    const forbidden = /\b(SEC|EDGAR|XBRL|Form 4|13F|DERA|20-F|40-F|IFRS|US-GAAP)\b/i;
+
+    function walkStrings(obj: unknown, pathPrefix = ""): string[] {
+      if (typeof obj === "string") {
+        return forbidden.test(obj) ? [`${pathPrefix}: ${obj}`] : [];
+      }
+      if (obj && typeof obj === "object") {
+        return Object.entries(obj).flatMap(([k, v]) =>
+          walkStrings(v, pathPrefix ? `${pathPrefix}.${k}` : k),
+        );
+      }
+      return [];
+    }
+
+    for (const loc of SUPPORTED_LOCALES) {
+      const msg = getMessages(loc.slug);
+      const hits = walkStrings(msg, loc.slug);
+      assert.deepEqual(hits, [], `Unexpected source jargon in ${loc.slug}`);
+    }
+  });
 });

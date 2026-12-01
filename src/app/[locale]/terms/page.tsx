@@ -4,7 +4,7 @@ import { absoluteUrl, buildSocialMetadata } from "@/lib/seo";
 
 const TERMS_TITLE = "Terms of Service | kkval.com";
 const TERMS_DESCRIPTION =
-  "Terms of Service and SEC EDGAR informational disclaimer for kkval.com.";
+  "Terms of Service and informational disclaimer for kkval.com.";
 
 export async function generateMetadata({
   params,
@@ -31,21 +31,24 @@ export async function generateMetadata({
 
 export default function TermsPage() {
   return (
-    <article className="mx-auto max-w-3xl space-y-4 px-4 py-10 text-sm leading-relaxed text-zinc-700 sm:px-6 dark:text-zinc-300">
-      <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-        Terms of Service
-      </h1>
-      <p>
-        All information on kkval.com is generated automatically from public
-        U.S. Securities and Exchange Commission (SEC) EDGAR filings and is
-        provided strictly for informational and educational purposes.
-      </p>
-      <p>
-        Nothing on kkval.com constitutes investment, tax, or legal advice.
-        Derived metrics may contain XBRL tagging edge cases or reporting lags;
-        always verify figures against the linked official SEC filings before
-        making financial decisions.
-      </p>
+    <article className="mx-auto max-w-3xl space-y-5 px-4 py-10 text-sm leading-relaxed text-muted sm:px-6">
+      <header className="kk-double-rule-bottom pb-4">
+        <h1 className="font-display text-3xl font-bold text-ink">
+          Terms of Service
+        </h1>
+      </header>
+      <div className="space-y-4 rounded-md border border-rule bg-surface p-5 sm:p-6">
+        <p>
+          All figures, ratios, and estimates presented on kkval.com are
+          provided strictly for informational and educational purposes.
+        </p>
+        <p>
+          Nothing on kkval.com constitutes investment, tax, or legal advice.
+          Derived metrics may reflect reporting lags or accounting variations;
+          always perform your own due diligence before making financial
+          decisions.
+        </p>
+      </div>
     </article>
   );
 }

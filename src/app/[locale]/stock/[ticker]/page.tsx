@@ -236,36 +236,120 @@ export default async function StockPage({ params }: PageProps) {
       : []),
   ];
 
+  const renderMobileInsiderCard = (tx: (typeof topInsiders)[number]) => {
+    const isBuy = tx.transactionCode === "P";
+    const isSell = tx.transactionCode === "S";
+    const badgeLabel = isBuy
+      ? msg.company.insiderBuy
+      : isSell
+        ? msg.company.insiderSell
+        : `${msg.company.insiderOther} (${tx.transactionCode})`;
+    const badgeClass = isBuy
+      ? "border border-bull-border bg-bull-bg text-bull"
+      : isSell
+        ? "border border-bear-border bg-bear-bg text-bear"
+        : "border border-rule bg-subtle text-muted";
+    const impact =
+      isBuy || isSell
+        ? formatTradeImpact({
+            action: isBuy ? "P" : "S",
+            shares: tx.shares,
+            sharesAfter: tx.sharesAfter,
+          })
+        : null;
+
+    return (
+      <div
+        key={tx.id}
+        className="rounded-md border border-rule bg-page/75 p-3.5"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="truncate text-sm font-semibold text-ink">
+              {tx.ownerName}
+            </div>
+            {tx.ownerTitle && (
+              <div className="truncate text-xs text-muted">{tx.ownerTitle}</div>
+            )}
+          </div>
+          <span
+            className={`shrink-0 rounded px-2 py-0.5 font-mono text-[11px] font-semibold ${badgeClass}`}
+          >
+            {isBuy ? "▲ " : isSell ? "▼ " : ""}
+            {badgeLabel}
+          </span>
+        </div>
+
+        <div className="mt-2.5 flex items-end justify-between gap-3">
+          <div className="font-mono text-xs text-muted">
+            <span className="tabular-nums">
+              {tx.transactionDate || tx.filingDate}
+            </span>
+            {" • "}
+            <span className="tabular-nums">
+              {formatCompactNumber(tx.shares, locale)} {msg.company.colShares}
+            </span>
+          </div>
+          <div className="tabular-nums text-right font-mono text-sm">
+            {impact ? (
+              <>
+                <div className={`font-bold ${isBuy ? "text-bull" : "text-bear"}`}>
+                  {impact}
+                </div>
+                <div className="text-xs text-muted">
+                  {formatCompactCurrency(tx.totalValueUsd, "USD", locale)}
+                </div>
+              </>
+            ) : (
+              <span className="font-semibold text-ink">
+                {formatCompactCurrency(tx.totalValueUsd, "USD", locale)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-2.5 border-t border-rule pt-2">
+          <a
+            href={buildSecFilingUrl(company.cik, tx.accn, tx.primaryDocument)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-10 items-center rounded border border-rule bg-surface px-3 font-mono text-xs font-semibold text-bull hover:border-bull"
+          >
+            {msg.company.viewRecord} ↗
+          </a>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-14">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
-      {/* Company Header Card */}
-      <header className="rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70">
+      {/* Company Dossier Header Card */}
+      <header className="kk-double-rule-top rounded-md border-x border-b border-rule bg-surface p-4 shadow-xs sm:p-8">
         <div className="flex flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+          <div className="flex min-w-0 items-start gap-3.5 sm:gap-5">
             <CompanyBadge ticker={company.ticker} size="responsive" />
             <div className="min-w-0 flex-1">
-              <h1 className="text-xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-                <span className="font-mono text-emerald-700 dark:text-emerald-400">
-                  {company.ticker}
+              <h1 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-4xl">
+                <span className="font-mono text-bull">{company.ticker}</span>{" "}
+                <span className="text-brass" aria-hidden="true">
+                  —
                 </span>{" "}
-                — {displayCompanyName}
+                {displayCompanyName}
               </h1>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-zinc-500 sm:mt-3 dark:text-zinc-400">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted sm:mt-3">
                 {company.exchange && (
-                  <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-950">
+                  <span className="rounded border border-rule bg-subtle/70 px-2.5 py-1 font-semibold text-ink">
                     {company.exchange}
                   </span>
                 )}
-                <span className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-medium dark:border-zinc-800 dark:bg-zinc-950">
+                <span className="rounded border border-rule bg-subtle/70 px-2.5 py-1 font-semibold text-ink">
                   {currency}
-                </span>
-                <span className="hidden rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono sm:inline-block dark:border-zinc-800 dark:bg-zinc-950">
-                  CIK {company.cik}
                 </span>
                 {snapshot?.summaryDataJson.latestPeriodEnd && (
                   <span className="hidden sm:inline">
@@ -275,31 +359,29 @@ export default async function StockPage({ params }: PageProps) {
                 )}
                 {company.lastFilingDate && (
                   <span className="hidden sm:inline">
-                    Last SEC filing: {company.lastFilingDate}
+                    {msg.company.latestReportLabel}: {company.lastFilingDate}
                   </span>
                 )}
               </div>
 
-              {/* Mobile progressive disclosure for secondary filing metadata */}
-              <details className="mt-2 sm:hidden">
-                <summary className="inline-flex min-h-9 cursor-pointer items-center text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  CIK {company.cik}
-                  {snapshot?.summaryDataJson.latestPeriodEnd
-                    ? ` • ${snapshot.summaryDataJson.latestPeriodEnd}`
-                    : ""}
-                </summary>
-                <div className="mt-1.5 space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  {snapshot?.summaryDataJson.latestPeriodEnd && (
-                    <div>
-                      {msg.company.latestXbrlPeriod}:{" "}
-                      {snapshot.summaryDataJson.latestPeriodEnd}
-                    </div>
-                  )}
-                  {company.lastFilingDate && (
-                    <div>Last SEC filing: {company.lastFilingDate}</div>
-                  )}
-                </div>
-              </details>
+              {/* Mobile progressive disclosure for secondary period metadata */}
+              {(snapshot?.summaryDataJson.latestPeriodEnd ||
+                company.lastFilingDate) && (
+                <details className="mt-2 sm:hidden">
+                  <summary className="inline-flex min-h-9 cursor-pointer items-center font-mono text-xs font-medium text-muted">
+                    {snapshot?.summaryDataJson.latestPeriodEnd
+                      ? `${msg.company.latestXbrlPeriod}: ${snapshot.summaryDataJson.latestPeriodEnd}`
+                      : `${msg.company.latestReportLabel}: ${company.lastFilingDate}`}
+                  </summary>
+                  <div className="mt-1 space-y-1 font-mono text-xs text-muted">
+                    {company.lastFilingDate && (
+                      <div>
+                        {msg.company.latestReportLabel}: {company.lastFilingDate}
+                      </div>
+                    )}
+                  </div>
+                </details>
+              )}
             </div>
           </div>
 
@@ -315,7 +397,7 @@ export default async function StockPage({ params }: PageProps) {
               href={`${KKSTAKE_URL}/company/${company.ticker}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 sm:min-h-0 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300"
+              className="inline-flex min-h-11 items-center justify-center rounded-md border border-bull-border bg-bull-bg px-4 py-2 font-mono text-xs font-semibold text-bull transition-colors hover:underline sm:min-h-0"
             >
               {company.ticker} {msg.company.insidersTitle} on kkstake.com →
             </a>
@@ -332,7 +414,7 @@ export default async function StockPage({ params }: PageProps) {
           <a
             key={item.href}
             href={item.href}
-            className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-zinc-200 bg-white px-3.5 text-xs font-semibold text-zinc-700 whitespace-nowrap transition-colors hover:border-emerald-500 hover:text-emerald-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
+            className="inline-flex min-h-10 shrink-0 items-center rounded border border-rule bg-surface px-3.5 font-mono text-xs font-semibold text-ink whitespace-nowrap transition-colors hover:border-bull hover:text-bull"
           >
             {item.label}
           </a>
@@ -383,150 +465,72 @@ export default async function StockPage({ params }: PageProps) {
       <div className="grid gap-6 lg:grid-cols-2">
         <section
           id="insiders"
-          className="rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70"
+          className="overflow-hidden rounded-md border border-rule bg-surface shadow-xs"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              {msg.company.insidersTitle}
-            </h2>
-            <div className="flex items-center gap-3 text-xs">
-              <span className="text-zinc-500 dark:text-zinc-400">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-brass-line/40 bg-board px-4 py-3.5 text-board-ink sm:px-6">
+            <div>
+              <h2 className="font-display text-lg font-bold tracking-tight text-board-ink sm:text-xl">
+                {msg.company.insidersTitle}
+              </h2>
+              <span className="text-xs text-board-ink/75">
                 {openMarketInsiders.length > 0
                   ? msg.company.openMarketOnly
                   : msg.company.includeAllTx}
               </span>
-              <a
-                href={`${KKSTAKE_URL}/company/${company.ticker}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
-              >
-                kkstake.com →
-              </a>
             </div>
+            <a
+              href={`${KKSTAKE_URL}/company/${company.ticker}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono text-xs font-semibold text-[#e7c473] hover:underline"
+            >
+              kkstake.com →
+            </a>
           </div>
 
-          {topInsiders.length === 0 ? (
-            <p className="mt-6 text-sm text-zinc-400">{msg.company.noInsiders}</p>
-          ) : (
-            <>
-              {/* Mobile Card List (no horizontal scroll) */}
-              <div className="mt-4 space-y-2.5 md:hidden">
-                {mobilePrimaryInsiders.map((tx) => {
-                  const isBuy = tx.transactionCode === "P";
-                  const isSell = tx.transactionCode === "S";
-                  const badgeLabel = isBuy
-                    ? msg.company.insiderBuy
-                    : isSell
-                      ? msg.company.insiderSell
-                      : `${msg.company.insiderOther} (${tx.transactionCode})`;
-                  const badgeClass = isBuy
-                    ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                    : isSell
-                      ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                      : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
-                  const impact =
-                    isBuy || isSell
-                      ? formatTradeImpact({
-                          action: isBuy ? "P" : "S",
-                          shares: tx.shares,
-                          sharesAfter: tx.sharesAfter,
-                        })
-                      : null;
+          <div className="p-4 sm:p-6">
+            {topInsiders.length === 0 ? (
+              <p className="py-6 text-sm text-muted">{msg.company.noInsiders}</p>
+            ) : (
+              <>
+                {/* Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                  {mobilePrimaryInsiders.map(renderMobileInsiderCard)}
 
-                  return (
-                    <div
-                      key={tx.id}
-                      className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                            {tx.ownerName}
-                          </div>
-                          {tx.ownerTitle && (
-                            <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                              {tx.ownerTitle}
-                            </div>
-                          )}
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
-                        >
-                          {badgeLabel}
-                        </span>
+                  {mobileExtraInsiders.length > 0 && (
+                    <details className="pt-1">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-mono text-xs font-semibold text-bull">
+                        {formatMessage(msg.company.showMoreRows, {
+                          count: mobileExtraInsiders.length,
+                        })}
+                      </summary>
+                      <div className="mt-2.5 space-y-2.5">
+                        {mobileExtraInsiders.map(renderMobileInsiderCard)}
                       </div>
+                    </details>
+                  )}
+                </div>
 
-                      <div className="mt-2.5 flex items-end justify-between gap-3">
-                        <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                          <span className="tabular-nums">
-                            {tx.transactionDate || tx.filingDate}
-                          </span>
-                          {" • "}
-                          <span className="tabular-nums">
-                            {formatCompactNumber(tx.shares, locale)}{" "}
-                            {msg.company.colShares}
-                          </span>
-                        </div>
-                        <div className="tabular-nums text-right text-sm">
-                          {impact ? (
-                            <>
-                              <div
-                                className={`font-bold ${
-                                  isBuy
-                                    ? "text-emerald-700 dark:text-emerald-400"
-                                    : "text-rose-600 dark:text-rose-400"
-                                }`}
-                              >
-                                {impact}
-                              </div>
-                              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                                {formatCompactCurrency(
-                                  tx.totalValueUsd,
-                                  "USD",
-                                  locale,
-                                )}
-                              </div>
-                            </>
-                          ) : (
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                              {formatCompactCurrency(
-                                tx.totalValueUsd,
-                                "USD",
-                                locale,
-                              )}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-2.5 border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
-                        <a
-                          href={buildSecFilingUrl(
-                            company.cik,
-                            tx.accn,
-                            tx.primaryDocument,
-                          )}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-emerald-700 hover:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-400"
-                        >
-                          Form 4 ↗
-                        </a>
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {mobileExtraInsiders.length > 0 && (
-                  <details className="pt-1">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      {formatMessage(msg.company.showMoreRows, {
-                        count: mobileExtraInsiders.length,
-                      })}
-                    </summary>
-                    <div className="mt-2.5 space-y-2.5">
-                      {mobileExtraInsiders.map((tx) => {
+                {/* Desktop Table */}
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label={msg.company.insidersTitle}
+                  className="hidden overflow-x-auto md:block"
+                >
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b-2 border-rule-strong/30 font-mono text-[11px] tracking-wider uppercase text-muted">
+                        <th className="py-2.5 pr-3 font-semibold">{msg.company.colDate}</th>
+                        <th className="py-2.5 pr-3 font-semibold">{msg.company.colInsider}</th>
+                        <th className="py-2.5 pr-3 font-semibold">{msg.company.colType}</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">{msg.company.colShares}</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">{msg.company.colValue}</th>
+                        <th className="py-2.5 text-right font-semibold">{msg.company.colFiling}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-rule">
+                      {topInsiders.map((tx) => {
                         const isBuy = tx.transactionCode === "P";
                         const isSell = tx.transactionCode === "S";
                         const badgeLabel = isBuy
@@ -535,10 +539,10 @@ export default async function StockPage({ params }: PageProps) {
                             ? msg.company.insiderSell
                             : `${msg.company.insiderOther} (${tx.transactionCode})`;
                         const badgeClass = isBuy
-                          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                          ? "border border-bull-border bg-bull-bg text-bull"
                           : isSell
-                            ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                            : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+                            ? "border border-bear-border bg-bear-bg text-bear"
+                            : "border border-rule bg-subtle text-muted";
                         const impact =
                           isBuy || isSell
                             ? formatTradeImpact({
@@ -549,72 +553,49 @@ export default async function StockPage({ params }: PageProps) {
                             : null;
 
                         return (
-                          <div
+                          <tr
                             key={tx.id}
-                            className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
+                            className="transition-colors hover:bg-subtle/45"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <div className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                  {tx.ownerName}
-                                </div>
-                                {tx.ownerTitle && (
-                                  <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                    {tx.ownerTitle}
-                                  </div>
-                                )}
+                            <td className="tabular-nums whitespace-nowrap py-3 pr-3 font-mono text-xs text-muted">
+                              {tx.transactionDate || tx.filingDate}
+                            </td>
+                            <td className="max-w-[160px] truncate py-3 pr-3">
+                              <div className="truncate font-medium text-ink">
+                                {tx.ownerName}
                               </div>
+                              {tx.ownerTitle && (
+                                <div className="truncate text-xs text-muted">
+                                  {tx.ownerTitle}
+                                </div>
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap py-3 pr-3">
                               <span
-                                className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
+                                className={`inline-block rounded px-2 py-0.5 font-mono text-[11px] font-semibold ${badgeClass}`}
                               >
+                                {isBuy ? "▲ " : isSell ? "▼ " : ""}
                                 {badgeLabel}
                               </span>
-                            </div>
-
-                            <div className="mt-2.5 flex items-end justify-between gap-3">
-                              <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                                <span className="tabular-nums">
-                                  {tx.transactionDate || tx.filingDate}
-                                </span>
-                                {" • "}
-                                <span className="tabular-nums">
-                                  {formatCompactNumber(tx.shares, locale)}{" "}
-                                  {msg.company.colShares}
-                                </span>
-                              </div>
-                              <div className="tabular-nums text-right text-sm">
-                                {impact ? (
-                                  <>
-                                    <div
-                                      className={`font-bold ${
-                                        isBuy
-                                          ? "text-emerald-700 dark:text-emerald-400"
-                                          : "text-rose-600 dark:text-rose-400"
-                                      }`}
-                                    >
-                                      {impact}
-                                    </div>
-                                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                                      {formatCompactCurrency(
-                                        tx.totalValueUsd,
-                                        "USD",
-                                        locale,
-                                      )}
-                                    </div>
-                                  </>
-                                ) : (
-                                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                                    {formatCompactCurrency(
-                                      tx.totalValueUsd,
-                                      "USD",
-                                      locale,
-                                    )}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="mt-2.5 border-t border-zinc-200/70 pt-2 dark:border-zinc-800">
+                            </td>
+                            <td className="tabular-nums whitespace-nowrap py-3 pr-3 text-right font-mono">
+                              {formatCompactNumber(tx.shares, locale)}
+                            </td>
+                            <td className="tabular-nums whitespace-nowrap py-3 pr-3 text-right font-mono">
+                              {impact ? (
+                                <>
+                                  <div className={`font-bold ${isBuy ? "text-bull" : "text-bear"}`}>
+                                    {impact}
+                                  </div>
+                                  <div className="text-xs text-muted">
+                                    {formatCompactCurrency(tx.totalValueUsd, "USD", locale)}
+                                  </div>
+                                </>
+                              ) : (
+                                formatCompactCurrency(tx.totalValueUsd, "USD", locale)
+                              )}
+                            </td>
+                            <td className="whitespace-nowrap py-3 text-right font-mono text-xs">
                               <a
                                 href={buildSecFilingUrl(
                                   company.cik,
@@ -623,248 +604,148 @@ export default async function StockPage({ params }: PageProps) {
                                 )}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex min-h-10 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-emerald-700 hover:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-emerald-400"
+                                className="font-semibold text-bull hover:underline"
                               >
-                                Form 4 ↗
+                                {msg.company.viewRecord} ↗
                               </a>
-                            </div>
-                          </div>
+                            </td>
+                          </tr>
                         );
                       })}
-                    </div>
-                  </details>
-                )}
-              </div>
-
-              {/* Desktop Table */}
-              <div
-                tabIndex={0}
-                role="region"
-                aria-label={msg.company.insidersTitle}
-                className="mt-6 hidden overflow-x-auto md:block"
-              >
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                      <th className="py-3 pr-3 font-medium">{msg.company.colDate}</th>
-                      <th className="py-3 pr-3 font-medium">{msg.company.colInsider}</th>
-                      <th className="py-3 pr-3 font-medium">{msg.company.colType}</th>
-                      <th className="py-3 pr-3 text-right font-medium">{msg.company.colShares}</th>
-                      <th className="py-3 pr-3 text-right font-medium">{msg.company.colValue}</th>
-                      <th className="py-3 text-right font-medium">{msg.company.colFiling}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                    {topInsiders.map((tx) => {
-                      const isBuy = tx.transactionCode === "P";
-                      const isSell = tx.transactionCode === "S";
-                      const badgeLabel = isBuy
-                        ? msg.company.insiderBuy
-                        : isSell
-                          ? msg.company.insiderSell
-                          : `${msg.company.insiderOther} (${tx.transactionCode})`;
-                      const badgeClass = isBuy
-                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                        : isSell
-                          ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300"
-                          : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
-                      const impact =
-                        isBuy || isSell
-                          ? formatTradeImpact({
-                              action: isBuy ? "P" : "S",
-                              shares: tx.shares,
-                              sharesAfter: tx.sharesAfter,
-                            })
-                          : null;
-
-                      return (
-                        <tr key={tx.id}>
-                          <td className="tabular-nums whitespace-nowrap py-3.5 pr-3 text-zinc-600 dark:text-zinc-400">
-                            {tx.transactionDate || tx.filingDate}
-                          </td>
-                          <td className="max-w-[160px] truncate py-3.5 pr-3">
-                            <div className="truncate font-medium text-zinc-800 dark:text-zinc-200">
-                              {tx.ownerName}
-                            </div>
-                            {tx.ownerTitle && (
-                              <div className="truncate text-xs text-zinc-400">
-                                {tx.ownerTitle}
-                              </div>
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap py-3.5 pr-3">
-                            <span
-                              className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${badgeClass}`}
-                            >
-                              {badgeLabel}
-                            </span>
-                          </td>
-                          <td className="tabular-nums whitespace-nowrap py-3.5 pr-3 text-right">
-                            {formatCompactNumber(tx.shares, locale)}
-                          </td>
-                          <td className="tabular-nums whitespace-nowrap py-3.5 pr-3 text-right">
-                            {impact ? (
-                              <>
-                                <div
-                                  className={`font-bold ${
-                                    isBuy
-                                      ? "text-emerald-700 dark:text-emerald-400"
-                                      : "text-rose-600 dark:text-rose-400"
-                                  }`}
-                                >
-                                  {impact}
-                                </div>
-                                <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                                  {formatCompactCurrency(tx.totalValueUsd, "USD", locale)}
-                                </div>
-                              </>
-                            ) : (
-                              formatCompactCurrency(tx.totalValueUsd, "USD", locale)
-                            )}
-                          </td>
-                          <td className="whitespace-nowrap py-3.5 text-right">
-                            <a
-                              href={buildSecFilingUrl(
-                                company.cik,
-                                tx.accn,
-                                tx.primaryDocument,
-                              )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="font-medium text-emerald-700 hover:underline dark:text-emerald-400"
-                            >
-                              Form 4
-                            </a>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
         </section>
 
         <section
           id="funds"
-          className="rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70"
+          className="overflow-hidden rounded-md border border-rule bg-surface shadow-xs"
         >
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {msg.company.fundsTitle}
-          </h2>
+          <div className="border-b border-brass-line/40 bg-board px-4 py-3.5 text-board-ink sm:px-6">
+            <h2 className="font-display text-lg font-bold tracking-tight text-board-ink sm:text-xl">
+              {msg.company.fundsTitle}
+            </h2>
+          </div>
 
-          {topInstitutions.length === 0 ? (
-            <p className="mt-6 text-sm text-zinc-400">{msg.company.noFunds}</p>
-          ) : (
-            <>
-              {/* Mobile Card List */}
-              <div className="mt-4 space-y-2.5 md:hidden">
-                {mobilePrimaryFunds.map((h) => (
-                  <div
-                    key={h.id}
-                    className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        {h.managerName}
-                        {h.putCall ? ` (${h.putCall})` : ""}
-                      </div>
-                      <div className="tabular-nums shrink-0 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                        {formatCompactCurrency(h.valueUsd, "USD", locale)}
-                      </div>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                      <span className="tabular-nums">
-                        {formatCompactNumber(h.shares, locale)}{" "}
-                        {msg.company.colShares}
-                      </span>
-                      <span className="tabular-nums">{h.quarterEnd}</span>
-                    </div>
-                  </div>
-                ))}
-
-                {mobileExtraFunds.length > 0 && (
-                  <details className="pt-1">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      {formatMessage(msg.company.showMoreRows, {
-                        count: mobileExtraFunds.length,
-                      })}
-                    </summary>
-                    <div className="mt-2.5 space-y-2.5">
-                      {mobileExtraFunds.map((h) => (
-                        <div
-                          key={h.id}
-                          className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3.5 dark:border-zinc-800 dark:bg-zinc-950/60"
-                        >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                              {h.managerName}
-                              {h.putCall ? ` (${h.putCall})` : ""}
-                            </div>
-                            <div className="tabular-nums shrink-0 text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                              {formatCompactCurrency(h.valueUsd, "USD", locale)}
-                            </div>
-                          </div>
-                          <div className="mt-1.5 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                            <span className="tabular-nums">
-                              {formatCompactNumber(h.shares, locale)}{" "}
-                              {msg.company.colShares}
-                            </span>
-                            <span className="tabular-nums">{h.quarterEnd}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </details>
-                )}
-              </div>
-
-              {/* Desktop Table */}
-              <div
-                tabIndex={0}
-                role="region"
-                aria-label={msg.company.fundsTitle}
-                className="mt-6 hidden overflow-x-auto md:block"
-              >
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-xs font-medium text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                      <th className="py-3 pr-3 font-medium">{msg.company.colManager}</th>
-                      <th className="py-3 pr-3 text-right font-medium">{msg.company.colShares}</th>
-                      <th className="py-3 pr-3 text-right font-medium">
-                        {msg.company.colPositionValue}
-                      </th>
-                      <th className="py-3 text-right font-medium">{msg.company.colQuarter}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                    {topInstitutions.map((h) => (
-                      <tr key={h.id}>
-                        <td className="max-w-[200px] truncate py-3.5 pr-3 font-medium text-zinc-800 dark:text-zinc-200">
+          <div className="p-4 sm:p-6">
+            {topInstitutions.length === 0 ? (
+              <p className="py-6 text-sm text-muted">{msg.company.noFunds}</p>
+            ) : (
+              <>
+                {/* Mobile Card List */}
+                <div className="space-y-2.5 md:hidden">
+                  {mobilePrimaryFunds.map((h) => (
+                    <div
+                      key={h.id}
+                      className="rounded-md border border-rule bg-page/75 p-3.5"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
                           {h.managerName}
                           {h.putCall ? ` (${h.putCall})` : ""}
-                        </td>
-                        <td className="tabular-nums whitespace-nowrap py-3.5 pr-3 text-right">
-                          {formatCompactNumber(h.shares, locale)}
-                        </td>
-                        <td className="tabular-nums whitespace-nowrap py-3.5 pr-3 text-right font-semibold">
+                        </div>
+                        <div className="tabular-nums shrink-0 font-mono text-sm font-bold text-ink">
                           {formatCompactCurrency(h.valueUsd, "USD", locale)}
-                        </td>
-                        <td className="tabular-nums whitespace-nowrap py-3.5 text-right text-zinc-500 dark:text-zinc-400">
-                          {h.quarterEnd}
-                        </td>
+                        </div>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-muted">
+                        <span className="tabular-nums">
+                          {formatCompactNumber(h.shares, locale)}{" "}
+                          {msg.company.colShares}
+                        </span>
+                        <span className="tabular-nums">{h.quarterEnd}</span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {mobileExtraFunds.length > 0 && (
+                    <details className="pt-1">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-mono text-xs font-semibold text-bull">
+                        {formatMessage(msg.company.showMoreRows, {
+                          count: mobileExtraFunds.length,
+                        })}
+                      </summary>
+                      <div className="mt-2.5 space-y-2.5">
+                        {mobileExtraFunds.map((h) => (
+                          <div
+                            key={h.id}
+                            className="rounded-md border border-rule bg-page/75 p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+                                {h.managerName}
+                                {h.putCall ? ` (${h.putCall})` : ""}
+                              </div>
+                              <div className="tabular-nums shrink-0 font-mono text-sm font-bold text-ink">
+                                {formatCompactCurrency(h.valueUsd, "USD", locale)}
+                              </div>
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between font-mono text-xs text-muted">
+                              <span className="tabular-nums">
+                                {formatCompactNumber(h.shares, locale)}{" "}
+                                {msg.company.colShares}
+                              </span>
+                              <span className="tabular-nums">{h.quarterEnd}</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </div>
+
+                {/* Desktop Table */}
+                <div
+                  tabIndex={0}
+                  role="region"
+                  aria-label={msg.company.fundsTitle}
+                  className="hidden overflow-x-auto md:block"
+                >
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b-2 border-rule-strong/30 font-mono text-[11px] tracking-wider uppercase text-muted">
+                        <th className="py-2.5 pr-3 font-semibold">{msg.company.colManager}</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">{msg.company.colShares}</th>
+                        <th className="py-2.5 pr-3 text-right font-semibold">
+                          {msg.company.colPositionValue}
+                        </th>
+                        <th className="py-2.5 text-right font-semibold">{msg.company.colQuarter}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+                    </thead>
+                    <tbody className="divide-y divide-rule">
+                      {topInstitutions.map((h) => (
+                        <tr
+                          key={h.id}
+                          className="transition-colors hover:bg-subtle/45"
+                        >
+                          <td className="max-w-[200px] truncate py-3 pr-3 font-medium text-ink">
+                            {h.managerName}
+                            {h.putCall ? ` (${h.putCall})` : ""}
+                          </td>
+                          <td className="tabular-nums whitespace-nowrap py-3 pr-3 text-right font-mono">
+                            {formatCompactNumber(h.shares, locale)}
+                          </td>
+                          <td className="tabular-nums whitespace-nowrap py-3 pr-3 text-right font-mono font-semibold text-ink">
+                            {formatCompactCurrency(h.valueUsd, "USD", locale)}
+                          </td>
+                          <td className="tabular-nums whitespace-nowrap py-3 text-right font-mono text-xs text-muted">
+                            {h.quarterEnd}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
         </section>
       </div>
 
-      {/* Provenance Table */}
+      {/* Multi-Year Financial Ledger */}
       <ProvenanceTable
         cik={company.cik}
         periods={annual.length > 0 ? annual : quarterly}
@@ -873,15 +754,17 @@ export default async function StockPage({ params }: PageProps) {
         msg={msg.company}
       />
 
-      {/* Recent SEC Filings & Dilution Alerts */}
+      {/* Recent Company Reports & Dilution Alerts */}
       {topFilings.length > 0 && (
         <section
           id="filings"
-          className="rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70"
+          className="rounded-md border border-rule bg-surface p-4 shadow-xs sm:p-7"
         >
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {msg.company.filingsTitle}
-          </h2>
+          <div className="kk-double-rule-bottom pb-2.5">
+            <h2 className="font-display text-xl font-bold text-ink">
+              {msg.company.filingsTitle}
+            </h2>
+          </div>
           <div className="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {mobilePrimaryFilings.map((f) => (
               <a
@@ -889,19 +772,17 @@ export default async function StockPage({ params }: PageProps) {
                 href={buildSecFilingUrl(company.cik, f.accn, f.primaryDocument)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-zinc-200/80 px-4 py-3 text-sm transition-colors hover:border-emerald-500 dark:border-zinc-800"
+                className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-rule bg-page/60 px-4 py-3 text-sm transition-colors hover:border-bull hover:bg-bull-bg/40"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
-                    {f.form}
-                  </span>
+                  <span className="font-mono font-bold text-ink">{f.form}</span>
                   {f.isDilutionFiling && (
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    <span className="rounded border border-warn-border bg-warn-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-warn">
                       {msg.company.dilutionBadge}
                     </span>
                   )}
                 </div>
-                <span className="tabular-nums shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="tabular-nums shrink-0 font-mono text-xs text-muted">
                   {f.filingDate}
                 </span>
               </a>
@@ -912,19 +793,17 @@ export default async function StockPage({ params }: PageProps) {
                 href={buildSecFilingUrl(company.cik, f.accn, f.primaryDocument)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden min-h-12 items-center justify-between gap-3 rounded-xl border border-zinc-200/80 px-4 py-3 text-sm transition-colors hover:border-emerald-500 sm:flex dark:border-zinc-800"
+                className="hidden min-h-12 items-center justify-between gap-3 rounded-md border border-rule bg-page/60 px-4 py-3 text-sm transition-colors hover:border-bull hover:bg-bull-bg/40 sm:flex"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
-                    {f.form}
-                  </span>
+                  <span className="font-mono font-bold text-ink">{f.form}</span>
                   {f.isDilutionFiling && (
-                    <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                    <span className="rounded border border-warn-border bg-warn-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-warn">
                       {msg.company.dilutionBadge}
                     </span>
                   )}
                 </div>
-                <span className="tabular-nums shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="tabular-nums shrink-0 font-mono text-xs text-muted">
                   {f.filingDate}
                 </span>
               </a>
@@ -933,7 +812,7 @@ export default async function StockPage({ params }: PageProps) {
 
           {mobileExtraFilings.length > 0 && (
             <details className="mt-3 sm:hidden">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-mono text-xs font-semibold text-bull">
                 {formatMessage(msg.company.showMoreRows, {
                   count: mobileExtraFilings.length,
                 })}
@@ -945,19 +824,17 @@ export default async function StockPage({ params }: PageProps) {
                     href={buildSecFilingUrl(company.cik, f.accn, f.primaryDocument)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-zinc-200/80 px-4 py-3 text-sm transition-colors hover:border-emerald-500 dark:border-zinc-800"
+                    className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-rule bg-page/60 px-4 py-3 text-sm transition-colors hover:border-bull"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
-                        {f.form}
-                      </span>
+                      <span className="font-mono font-bold text-ink">{f.form}</span>
                       {f.isDilutionFiling && (
-                        <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        <span className="rounded border border-warn-border bg-warn-bg px-2 py-0.5 font-mono text-[11px] font-semibold text-warn">
                           {msg.company.dilutionBadge}
                         </span>
                       )}
                     </div>
-                    <span className="tabular-nums shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
+                    <span className="tabular-nums shrink-0 font-mono text-xs text-muted">
                       {f.filingDate}
                     </span>
                   </a>
@@ -971,9 +848,11 @@ export default async function StockPage({ params }: PageProps) {
       {/* Peer Comparisons */}
       {peers.length > 0 && (
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-            {msg.company.peerCompareTitle}
-          </h2>
+          <div className="kk-double-rule-bottom pb-2.5">
+            <h2 className="font-display text-xl font-bold text-ink">
+              {msg.company.peerCompareTitle}
+            </h2>
+          </div>
           <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             {peers.map((p) => {
               const { slug } = canonicalizeComparePair(company.ticker, p.ticker);
@@ -981,12 +860,12 @@ export default async function StockPage({ params }: PageProps) {
                 <Link
                   key={p.ticker}
                   href={localizePath(`/compare/${slug}`, locale)}
-                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 transition-colors hover:border-emerald-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                  className="flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-rule bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-bull hover:bg-bull-bg/40"
                 >
-                  <span className="shrink-0 font-mono text-emerald-700 dark:text-emerald-400">
-                    {company.ticker} vs {p.ticker}
+                  <span className="shrink-0 font-mono text-bull">
+                    {company.ticker} <span className="text-brass">vs</span> {p.ticker}
                   </span>
-                  <span className="truncate font-normal text-zinc-500 dark:text-zinc-400">
+                  <span className="truncate font-normal text-muted">
                     {cleanCompanyName(p.name) || p.name}
                   </span>
                 </Link>
@@ -997,20 +876,22 @@ export default async function StockPage({ params }: PageProps) {
       )}
 
       {/* Collapsible Visible FAQ matching FAQPage JSON-LD */}
-      <section className="rounded-2xl border border-zinc-200/90 bg-white p-4 sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/70">
-        <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-          {msg.company.faqTitle}
-        </h2>
+      <section className="rounded-md border border-rule bg-surface p-4 shadow-xs sm:p-7">
+        <div className="kk-double-rule-bottom pb-2.5">
+          <h2 className="font-display text-xl font-bold text-ink">
+            {msg.company.faqTitle}
+          </h2>
+        </div>
         <div className="mt-4 grid gap-3 sm:mt-5 sm:grid-cols-3 sm:gap-4">
           {faqItems.map((item) => (
             <details
               key={item.q}
-              className="group rounded-xl border border-zinc-200/70 bg-zinc-50/60 p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-zinc-950/50"
+              className="group rounded-md border border-rule bg-page/75 p-3.5 sm:p-4"
             >
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-ink">
                 {item.q}
               </summary>
-              <p className="tabular-nums mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="tabular-nums mt-2 font-mono text-xs leading-relaxed text-muted sm:text-sm">
                 {item.a}
               </p>
             </details>

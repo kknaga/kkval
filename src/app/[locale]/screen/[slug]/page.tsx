@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import {
-  normalizeLocaleSlug,
-} from "@/lib/i18n/locales";
+import { normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { formatMessage, getMessages } from "@/lib/i18n/messages";
 import {
   getScreenerResults,
@@ -84,15 +82,15 @@ export default async function ScreenerPage({ params }: PageProps) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-12">
-      <header className="space-y-2 border-b border-zinc-200 pb-5 sm:pb-6 dark:border-zinc-800">
-        <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-10 sm:px-8 sm:py-12">
+      <header className="kk-double-rule-bottom space-y-2 pb-5 sm:pb-6">
+        <div className="font-mono text-xs font-semibold tracking-wider uppercase text-brass">
           {formatMessage(msg.screen.companiesCount, { count: rows.length })}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           {card.title}
         </h1>
-        <p className="max-w-2xl text-sm text-zinc-500 sm:text-base dark:text-zinc-400">
+        <p className="max-w-2xl text-sm text-muted sm:text-base">
           {card.description}
         </p>
       </header>
@@ -100,7 +98,7 @@ export default async function ScreenerPage({ params }: PageProps) {
       <AdSlot variant="leaderboard" />
 
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500 sm:p-12 sm:text-base dark:border-zinc-800 dark:bg-zinc-900/70">
+        <p className="rounded-md border border-rule bg-surface p-8 text-center text-sm text-muted sm:p-12 sm:text-base">
           {msg.screen.empty}
         </p>
       ) : (

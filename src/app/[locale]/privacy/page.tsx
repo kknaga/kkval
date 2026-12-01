@@ -4,7 +4,7 @@ import { absoluteUrl, buildSocialMetadata } from "@/lib/seo";
 
 const PRIVACY_TITLE = "Privacy Policy | kkval.com";
 const PRIVACY_DESCRIPTION =
-  "Privacy Policy for kkval.com covering SEC EDGAR financial data, cookies, analytics, and advertising.";
+  "Privacy Policy for kkval.com covering browser storage, cookies, analytics, and advertising.";
 
 export async function generateMetadata({
   params,
@@ -31,13 +31,15 @@ export async function generateMetadata({
 
 export default function PrivacyPage() {
   return (
-    <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 text-sm leading-relaxed text-zinc-700 sm:px-6 dark:text-zinc-300">
-      <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-        Privacy Policy
-      </h1>
+    <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 text-sm leading-relaxed text-muted sm:px-6 [&_code]:rounded [&_code]:border [&_code]:border-rule [&_code]:bg-subtle [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs">
+      <header className="kk-double-rule-bottom pb-4">
+        <h1 className="font-display text-3xl font-bold text-ink">
+          Privacy Policy
+        </h1>
+      </header>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+      <section className="space-y-2 rounded-md border border-rule bg-surface p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold text-ink">
           1. Overview &amp; Local Browser Storage
         </h2>
         <p>
@@ -52,13 +54,14 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+      <section className="space-y-2 rounded-md border border-rule bg-surface p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold text-ink">
           2. Advertising &amp; Cookies
         </h2>
         <p>
-          We use <strong>Google AdSense</strong> (and authorized Google
-          advertising partners) to serve advertisements on kkval.com.
+          We use <strong className="text-ink">Google AdSense</strong> (and
+          authorized Google advertising partners) to serve advertisements on
+          kkval.com.
         </p>
         <p>
           Third-party vendors, including Google, may use cookies or similar
@@ -69,7 +72,7 @@ export default function PrivacyPage() {
             href="https://adssettings.google.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+            className="font-medium text-bull underline underline-offset-4"
           >
             Google Ads Settings
           </a>{" "}
@@ -78,7 +81,7 @@ export default function PrivacyPage() {
             href="https://optout.aboutads.info"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+            className="font-medium text-bull underline underline-offset-4"
           >
             aboutads.info
           </a>
@@ -86,15 +89,15 @@ export default function PrivacyPage() {
         </p>
       </section>
 
-      <section className="space-y-2">
-        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+      <section className="space-y-2 rounded-md border border-rule bg-surface p-5 sm:p-6">
+        <h2 className="font-display text-lg font-bold text-ink">
           3. Contact
         </h2>
         <p>
           Questions regarding this Privacy Policy can be sent to{" "}
           <a
             href="mailto:contact@kkval.com"
-            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+            className="font-medium text-bull underline underline-offset-4"
           >
             contact@kkval.com
           </a>

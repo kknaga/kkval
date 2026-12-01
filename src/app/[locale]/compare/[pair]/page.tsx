@@ -162,7 +162,6 @@ export default async function ComparePairPage({ params }: PageProps) {
       valB: sB?.possibleReverseSplit
         ? msg.company.reverseSplitFlag
         : formatPercent(sB?.shareDilution1yPct),
-      // Lower dilution is better
       winner:
         !sA?.possibleReverseSplit &&
         !sB?.possibleReverseSplit &&
@@ -202,7 +201,7 @@ export default async function ComparePairPage({ params }: PageProps) {
           : null,
     },
     {
-      label: msg.company.metricRevenue + " (TTM USD)",
+      label: `${msg.company.metricRevenue} (TTM USD)`,
       valA: formatCompactCurrency(sA?.revenueTtmUsd, "USD", locale),
       valB: formatCompactCurrency(sB?.revenueTtmUsd, "USD", locale),
       winner:
@@ -217,15 +216,15 @@ export default async function ComparePairPage({ params }: PageProps) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-12">
-      <header className="space-y-2 border-b border-zinc-200 pb-5 sm:pb-6 dark:border-zinc-800">
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-10 sm:px-8 sm:py-12">
+      <header className="kk-double-rule-bottom space-y-2 pb-5 sm:pb-6">
+        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           {formatMessage(msg.compare.heading, {
             tickerA: profA.company.ticker,
             tickerB: profB.company.ticker,
           })}
         </h1>
-        <p className="max-w-2xl text-sm text-zinc-500 sm:text-base dark:text-zinc-400">
+        <p className="max-w-2xl text-sm text-muted sm:text-base">
           {msg.compare.subheading}
         </p>
       </header>
@@ -234,17 +233,17 @@ export default async function ComparePairPage({ params }: PageProps) {
 
       {/* Mobile Zero-Horizontal-Scroll Comparison Cards */}
       <div className="space-y-3 sm:hidden">
-        <div className="sticky top-14 z-10 grid grid-cols-2 gap-2.5 rounded-2xl border border-zinc-200/90 bg-white/95 p-3 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/95">
+        <div className="sticky top-14 z-10 grid grid-cols-2 gap-2.5 rounded-md border border-rule-strong bg-surface/95 p-3 shadow-sm backdrop-blur-sm">
           <Link
             href={localizePath(`/stock/${profA.company.ticker}`, locale)}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950/60"
+            className="flex min-w-0 items-center gap-2.5 rounded border border-rule bg-page p-2"
           >
             <CompanyBadge ticker={profA.company.ticker} size="md" />
             <div className="min-w-0">
-              <div className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="font-mono text-sm font-bold text-bull">
                 {profA.company.ticker}
               </div>
-              <div className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="truncate text-[11px] text-muted">
                 {cleanCompanyName(profA.company.name) || profA.company.name}
               </div>
             </div>
@@ -252,14 +251,14 @@ export default async function ComparePairPage({ params }: PageProps) {
 
           <Link
             href={localizePath(`/stock/${profB.company.ticker}`, locale)}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950/60"
+            className="flex min-w-0 items-center gap-2.5 rounded border border-rule bg-page p-2"
           >
             <CompanyBadge ticker={profB.company.ticker} size="md" />
             <div className="min-w-0">
-              <div className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="font-mono text-sm font-bold text-bull">
                 {profB.company.ticker}
               </div>
-              <div className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="truncate text-[11px] text-muted">
                 {cleanCompanyName(profB.company.name) || profB.company.name}
               </div>
             </div>
@@ -269,35 +268,33 @@ export default async function ComparePairPage({ params }: PageProps) {
         {rows.map((r) => (
           <div
             key={r.label}
-            className="rounded-2xl border border-zinc-200/90 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70"
+            className="rounded-md border border-rule bg-surface p-3.5"
           >
-            <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <div className="font-mono text-[11px] font-semibold uppercase text-muted">
               {r.label}
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2.5">
               <div
-                className={`rounded-xl border p-2.5 ${
+                className={`rounded border p-2.5 ${
                   r.winner === "A"
-                    ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/40"
-                    : "border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50"
+                    ? "border-bull-border bg-bull-bg"
+                    : "border-rule bg-page/70"
                 }`}
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between font-mono text-[11px] text-muted">
                   <span>{profA.company.ticker}</span>
                   {r.winner === "A" && (
                     <span
                       aria-label={msg.compare.winner}
-                      className="font-sans font-bold text-emerald-700 dark:text-emerald-400"
+                      className="font-bold text-bull"
                     >
                       ✓
                     </span>
                   )}
                 </div>
                 <div
-                  className={`tabular-nums mt-0.5 text-sm font-bold ${
-                    r.winner === "A"
-                      ? "text-emerald-800 dark:text-emerald-300"
-                      : "text-zinc-900 dark:text-zinc-100"
+                  className={`tabular-nums mt-0.5 font-mono text-sm font-bold ${
+                    r.winner === "A" ? "text-bull" : "text-ink"
                   }`}
                 >
                   {r.valA}
@@ -305,28 +302,26 @@ export default async function ComparePairPage({ params }: PageProps) {
               </div>
 
               <div
-                className={`rounded-xl border p-2.5 ${
+                className={`rounded border p-2.5 ${
                   r.winner === "B"
-                    ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/40"
-                    : "border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50"
+                    ? "border-bull-border bg-bull-bg"
+                    : "border-rule bg-page/70"
                 }`}
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center justify-between font-mono text-[11px] text-muted">
                   <span>{profB.company.ticker}</span>
                   {r.winner === "B" && (
                     <span
                       aria-label={msg.compare.winner}
-                      className="font-sans font-bold text-emerald-700 dark:text-emerald-400"
+                      className="font-bold text-bull"
                     >
                       ✓
                     </span>
                   )}
                 </div>
                 <div
-                  className={`tabular-nums mt-0.5 text-sm font-bold ${
-                    r.winner === "B"
-                      ? "text-emerald-800 dark:text-emerald-300"
-                      : "text-zinc-900 dark:text-zinc-100"
+                  className={`tabular-nums mt-0.5 font-mono text-sm font-bold ${
+                    r.winner === "B" ? "text-bull" : "text-ink"
                   }`}
                 >
                   {r.valB}
@@ -337,17 +332,17 @@ export default async function ComparePairPage({ params }: PageProps) {
         ))}
       </div>
 
-      {/* Desktop Comparison Table */}
+      {/* Desktop Comparison Ledger */}
       <div
         tabIndex={0}
         role="region"
         aria-label={`${profA.company.ticker} vs ${profB.company.ticker}`}
-        className="hidden overflow-x-auto rounded-2xl border border-zinc-200/90 bg-white sm:block dark:border-zinc-800 dark:bg-zinc-900/70"
+        className="hidden overflow-x-auto rounded-md border border-rule bg-surface shadow-xs sm:block"
       >
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-zinc-200 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50">
-              <th className="px-5 py-4 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+            <tr className="border-b border-brass-line/40 bg-board text-board-ink">
+              <th className="px-5 py-4 font-mono text-xs font-semibold tracking-wider uppercase text-board-ink/80">
                 {msg.compare.metricCol}
               </th>
               <th className="px-5 py-4 font-bold">
@@ -356,11 +351,11 @@ export default async function ComparePairPage({ params }: PageProps) {
                   <div>
                     <Link
                       href={localizePath(`/stock/${profA.company.ticker}`, locale)}
-                      className="font-mono text-emerald-700 hover:underline dark:text-emerald-400"
+                      className="font-mono text-[#6ee7a8] hover:underline"
                     >
                       {profA.company.ticker}
                     </Link>
-                    <div className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    <div className="text-xs font-normal text-board-ink/75">
                       {cleanCompanyName(profA.company.name) || profA.company.name}
                     </div>
                   </div>
@@ -372,11 +367,11 @@ export default async function ComparePairPage({ params }: PageProps) {
                   <div>
                     <Link
                       href={localizePath(`/stock/${profB.company.ticker}`, locale)}
-                      className="font-mono text-emerald-700 hover:underline dark:text-emerald-400"
+                      className="font-mono text-[#6ee7a8] hover:underline"
                     >
                       {profB.company.ticker}
                     </Link>
-                    <div className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                    <div className="text-xs font-normal text-board-ink/75">
                       {cleanCompanyName(profB.company.name) || profB.company.name}
                     </div>
                   </div>
@@ -384,17 +379,18 @@ export default async function ComparePairPage({ params }: PageProps) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+          <tbody className="divide-y divide-rule">
             {rows.map((r) => (
-              <tr key={r.label}>
-                <td className="px-5 py-4 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+              <tr
+                key={r.label}
+                className="transition-colors hover:bg-subtle/45"
+              >
+                <td className="px-5 py-4 text-sm font-medium text-muted">
                   {r.label}
                 </td>
                 <td
-                  className={`tabular-nums px-5 py-4 text-sm font-semibold ${
-                    r.winner === "A"
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-zinc-800 dark:text-zinc-200"
+                  className={`tabular-nums px-5 py-4 font-mono text-sm font-semibold ${
+                    r.winner === "A" ? "text-bull" : "text-ink"
                   }`}
                 >
                   {r.valA}
@@ -405,10 +401,8 @@ export default async function ComparePairPage({ params }: PageProps) {
                   )}
                 </td>
                 <td
-                  className={`tabular-nums px-5 py-4 text-sm font-semibold ${
-                    r.winner === "B"
-                      ? "text-emerald-700 dark:text-emerald-400"
-                      : "text-zinc-800 dark:text-zinc-200"
+                  className={`tabular-nums px-5 py-4 font-mono text-sm font-semibold ${
+                    r.winner === "B" ? "text-bull" : "text-ink"
                   }`}
                 >
                   {r.valB}

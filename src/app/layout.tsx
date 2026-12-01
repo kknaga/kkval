@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { headers } from "next/headers";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/PwaRegister";
@@ -8,10 +8,25 @@ import { DEFAULT_LOCALE, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
-const brandFont = Space_Grotesk({
+const displayFont = Newsreader({
   subsets: ["latin"],
-  weight: ["700"],
-  variable: "--font-brand",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const sansFont = IBM_Plex_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const monoFont = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -20,8 +35,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f1e7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d120f" },
   ],
 };
 
@@ -29,11 +44,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: "kkval.com",
   title: {
-    default: "kkval.com | SEC Company Health Check, Cash Runway & Dilution",
+    default: "kkval.com | Know If a Stock Can Last Before You Buy",
     template: "%s",
   },
   description:
-    "Free SEC EDGAR health checks for US-listed stocks: cash runway, share dilution, free cash flow, Form 4 insider trades, and 13F institutional holders.",
+    "Check any US stock in seconds before you buy or hold: cash runway, share dilution, free cash flow, debt vs. cash, insider buying, and major institutional holders.",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -60,15 +75,15 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "kkval.com",
     locale: "en_US",
-    title: "kkval.com | SEC Company Health Check, Cash Runway & Dilution",
+    title: "kkval.com | Know If a Stock Can Last Before You Buy",
     description:
-      "Free SEC EDGAR health checks for US-listed stocks: cash runway, share dilution, free cash flow, Form 4 insider trades, and 13F institutional holders.",
+      "Check any US stock in seconds before you buy or hold: cash runway, share dilution, free cash flow, debt vs. cash, insider buying, and major institutional holders.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "kkval.com | SEC Company Health Check, Cash Runway & Dilution",
+    title: "kkval.com | Know If a Stock Can Last Before You Buy",
     description:
-      "Free SEC EDGAR health checks for US-listed stocks: cash runway, share dilution, free cash flow, Form 4 insider trades, and 13F institutional holders.",
+      "Check any US stock in seconds before you buy or hold: cash runway, share dilution, free cash flow, debt vs. cash, insider buying, and major institutional holders.",
   },
 };
 
@@ -88,7 +103,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={brandFont.variable}
+      className={`${displayFont.variable} ${sansFont.variable} ${monoFont.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -106,7 +121,7 @@ export default async function RootLayout({
         ) : null}
       </head>
       {gtmId && <GoogleTagManager gtmId={gtmId} />}
-      <body className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
+      <body className="flex min-h-screen flex-col bg-page text-ink font-sans antialiased">
         <PwaRegister />
         {children}
       </body>

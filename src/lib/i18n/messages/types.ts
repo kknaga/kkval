@@ -33,6 +33,19 @@ export interface Messages {
     headline: string;
     subhead: string;
     companiesIndexed: string;
+    quickQuotesLabel: string;
+    floorTapeLabel: string;
+    pauseTicker: string;
+    playTicker: string;
+    pillar1Tag: string;
+    pillar1Title: string;
+    pillar1Body: string;
+    pillar2Tag: string;
+    pillar2Title: string;
+    pillar2Body: string;
+    pillar3Tag: string;
+    pillar3Title: string;
+    pillar3Body: string;
     screenersHeading: string;
     watchlistHeading: string;
     watchlistSub: string;
@@ -110,6 +123,8 @@ export interface Messages {
     viewSecFiling: string;
     splitAdjustedNote: string;
     latestXbrlPeriod: string;
+    latestReportLabel: string;
+    viewRecord: string;
     showAllCharts: string;
     singleChartView: string;
     tapBarHint: string;

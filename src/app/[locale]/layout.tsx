@@ -74,52 +74,63 @@ export default async function LocaleLayout({
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom,0px)] dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-8 sm:py-10">
-          <nav
-            aria-label="Footer"
-            className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-medium text-zinc-600 dark:text-zinc-300"
-          >
-            <Link
-              href={localizePath("/screen", locale)}
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
+      <footer className="kk-double-rule-top bg-surface pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-8 sm:py-10">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-lg font-bold tracking-tight text-ink">
+                kkval<span className="text-brass">.com</span>
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">
+                {messages.nav.subtitle}
+              </span>
+            </div>
+
+            <nav
+              aria-label="Footer"
+              className="flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-xs font-medium tracking-wider uppercase text-muted"
             >
-              {messages.nav.screeners}
-            </Link>
-            <Link
-              href={localizePath("/compare", locale)}
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
-            >
-              {messages.nav.compare}
-            </Link>
-            <Link
-              href={localizePath("/methodology", locale)}
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
-            >
-              {messages.footer.methodology}
-            </Link>
-            <a
-              href={KKSTAKE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
-            >
-              kkstake.com
-            </a>
-            <Link
-              href="/privacy"
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
-            >
-              {messages.footer.privacy}
-            </Link>
-            <Link
-              href="/terms"
-              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
-            >
-              {messages.footer.terms}
-            </Link>
-          </nav>
-          <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <Link
+                href={localizePath("/screen", locale)}
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                {messages.nav.screeners}
+              </Link>
+              <Link
+                href={localizePath("/compare", locale)}
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                {messages.nav.compare}
+              </Link>
+              <Link
+                href={localizePath("/methodology", locale)}
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                {messages.footer.methodology}
+              </Link>
+              <a
+                href={KKSTAKE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                kkstake.com
+              </a>
+              <Link
+                href="/privacy"
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                {messages.footer.privacy}
+              </Link>
+              <Link
+                href="/terms"
+                className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+              >
+                {messages.footer.terms}
+              </Link>
+            </nav>
+          </div>
+          <p className="text-xs leading-relaxed text-muted">
             {messages.footer.disclaimer}
           </p>
         </div>

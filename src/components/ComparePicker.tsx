@@ -36,7 +36,7 @@ export function ComparePicker({
       onSubmit={onSubmit}
       className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
     >
-      <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+      <span className="font-mono text-[11px] font-medium tracking-wider uppercase text-muted">
         {label}:
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
@@ -49,11 +49,11 @@ export function ComparePicker({
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-base uppercase text-zinc-900 placeholder:normal-case placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none sm:h-8 sm:w-32 sm:flex-none sm:rounded-md sm:px-2.5 sm:text-xs dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+          className="h-11 min-w-0 flex-1 rounded-md border border-rule bg-page px-3 font-mono text-base uppercase text-ink placeholder:font-sans placeholder:normal-case placeholder:text-muted/80 focus:border-bull focus:outline-none sm:h-8 sm:w-32 sm:flex-none sm:px-2.5 sm:text-xs"
         />
         <button
           type="submit"
-          className="h-11 shrink-0 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 sm:h-8 sm:rounded-md sm:px-3 sm:text-xs dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          className="h-11 shrink-0 cursor-pointer rounded-md bg-board px-4 font-mono text-xs font-semibold tracking-wider uppercase text-board-ink transition-colors hover:bg-bull sm:h-8 sm:px-3 sm:text-[11px]"
         >
           {buttonLabel}
         </button>

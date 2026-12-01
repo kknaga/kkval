@@ -164,13 +164,13 @@ export function renderHealthSummary(
   };
 
   const insiderPhrase: Record<string, string> = {
-    en: `Form 4 filings over the last 90 days show ${data.insiderBuyCount90d} open-market buy(s) and ${data.insiderSellCount90d} sale(s).`,
-    es: `Los reportes Form 4 de los últimos 90 días muestran ${data.insiderBuyCount90d} compra(s) y ${data.insiderSellCount90d} venta(s) en mercado abierto.`,
-    ko: `최근 90일 Form 4 공시 기준 장내 매수 ${data.insiderBuyCount90d}건, 매도 ${data.insiderSellCount90d}건이 보고되었습니다.`,
-    pt: `Os arquivos Form 4 nos últimos 90 dias mostram ${data.insiderBuyCount90d} compra(s) e ${data.insiderSellCount90d} venda(s) a mercado.`,
-    ja: `過去90日間のForm 4では市場買付 ${data.insiderBuyCount90d} 件・売却 ${data.insiderSellCount90d} 件が報告されています。`,
-    "zh-tw": `近 90 天 Form 4 顯示公開市場買進 ${data.insiderBuyCount90d} 筆、賣出 ${data.insiderSellCount90d} 筆。`,
-    de: `Form-4-Meldungen der letzten 90 Tage zeigen ${data.insiderBuyCount90d} Marktkäufe und ${data.insiderSellCount90d} Verkäufe.`,
+    en: `Over the last 90 days, insiders reported ${data.insiderBuyCount90d} open-market buy(s) and ${data.insiderSellCount90d} sale(s).`,
+    es: `En los últimos 90 días, los insiders reportaron ${data.insiderBuyCount90d} compra(s) y ${data.insiderSellCount90d} venta(s) en mercado abierto.`,
+    ko: `최근 90일간 내부자는 장내 매수 ${data.insiderBuyCount90d}건, 매도 ${data.insiderSellCount90d}건을 기록했습니다.`,
+    pt: `Nos últimos 90 dias, os insiders registraram ${data.insiderBuyCount90d} compra(s) e ${data.insiderSellCount90d} venda(s) a mercado.`,
+    ja: `過去90日間で、インサイダーによる市場買付は ${data.insiderBuyCount90d} 件、売却は ${data.insiderSellCount90d} 件でした。`,
+    "zh-tw": `近 90 天內部人於公開市場買進 ${data.insiderBuyCount90d} 筆、賣出 ${data.insiderSellCount90d} 筆。`,
+    de: `In den letzten 90 Tagen meldeten Insider ${data.insiderBuyCount90d} Marktkäufe und ${data.insiderSellCount90d} Verkäufe.`,
   };
 
   return `${data.name} (${data.ticker}) ${runwayPhrase[norm]} ${dilPhrase[norm]} ${insiderPhrase[norm]}`;

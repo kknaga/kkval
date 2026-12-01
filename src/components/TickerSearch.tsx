@@ -101,12 +101,21 @@ export function TickerSearch({
 
   return (
     <div ref={containerRef} className="relative w-full">
-      <form onSubmit={onSubmit} className="flex w-full items-center gap-2.5">
+      <form onSubmit={onSubmit} className="flex w-full items-center gap-2">
         <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400"
-            aria-hidden="true"
-          />
+          {compact ? (
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 font-mono text-sm font-bold text-brass"
+            >
+              $
+            </span>
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -139,17 +148,17 @@ export function TickerSearch({
             }}
             placeholder={placeholder}
             aria-label={placeholder}
-            className={`w-full border border-zinc-200 bg-white pl-10 pr-4 text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 ${
+            className={`w-full border bg-surface text-ink placeholder:text-muted/80 focus:border-bull focus:outline-none ${
               compact
-                ? "h-11 rounded-lg text-base md:h-9 md:text-xs"
-                : "h-12 rounded-xl text-base shadow-xs sm:text-sm"
+                ? "h-11 rounded-md border-rule pl-8 pr-3 text-base md:h-9 md:text-xs"
+                : "h-13 rounded-md border-rule-strong/75 pl-9 pr-4 text-base shadow-[0_2px_0_0_var(--border-subtle)] sm:text-sm"
             }`}
           />
         </div>
         {!compact && (
           <button
             type="submit"
-            className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-emerald-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-emerald-500"
+            className="inline-flex h-13 shrink-0 cursor-pointer items-center justify-center rounded-md border border-brass-line/50 bg-board px-5 font-mono text-xs font-semibold tracking-[0.1em] uppercase text-board-ink shadow-[0_2px_0_0_var(--border-strong)] transition-colors hover:bg-bull sm:px-6"
           >
             {buttonLabel}
           </button>
@@ -159,29 +168,27 @@ export function TickerSearch({
       {open && hits.length > 0 && (
         <ul
           role="listbox"
-          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
+          className="absolute left-0 right-0 top-full z-40 mt-2 max-h-80 overflow-y-auto rounded-md border border-rule-strong bg-surface p-1.5 shadow-2xl"
         >
           {hits.map((h, idx) => (
             <li key={h.ticker}>
               <button
                 type="button"
                 onClick={() => navigateToTicker(h.ticker)}
-                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-                  idx === activeIdx
-                    ? "bg-zinc-100 dark:bg-zinc-800"
-                    : "hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded px-3 py-2 text-left text-sm transition-colors ${
+                  idx === activeIdx ? "bg-subtle" : "hover:bg-subtle"
                 }`}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="shrink-0 rounded border border-brass-line/40 bg-board px-2 py-0.5 font-mono text-xs font-bold text-board-ink">
                     {h.ticker}
                   </span>
-                  <span className="truncate text-zinc-800 dark:text-zinc-200">
+                  <span className="truncate font-medium text-ink">
                     {cleanCompanyName(h.name) || h.name}
                   </span>
                 </div>
                 {h.exchange && (
-                  <span className="shrink-0 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  <span className="shrink-0 font-mono text-[11px] font-medium uppercase text-muted">
                     {h.exchange}
                   </span>
                 )}

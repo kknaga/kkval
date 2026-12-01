@@ -49,7 +49,7 @@ export function AdSlot({ slotId, variant }: AdSlotProps) {
   return (
     <aside
       aria-label="Advertisement"
-      className={`my-4 flex items-center justify-center overflow-hidden rounded-lg border border-zinc-200/70 bg-zinc-100/50 dark:border-zinc-800/70 dark:bg-zinc-900/40 ${SIZE_CLASSES[variant]}`}
+      className={`my-4 flex items-center justify-center overflow-hidden rounded-md border border-rule bg-subtle/40 ${SIZE_CLASSES[variant]}`}
     >
       <ins
         className="adsbygoogle block w-full text-center"
