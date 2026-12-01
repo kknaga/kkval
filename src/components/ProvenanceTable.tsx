@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import type { FinancialPeriodRow } from "@/db/schema";
 import { formatCompactCurrency, formatCompactNumber } from "@/lib/i18n/locales";
 import { buildSecFilingUrl } from "@/lib/sec/client";
