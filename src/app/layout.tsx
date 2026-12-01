@@ -3,6 +3,7 @@ import { Space_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/PwaRegister";
+import { getAdSenseClient } from "@/lib/adsense";
 import { DEFAULT_LOCALE, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
@@ -81,7 +82,7 @@ export default async function RootLayout({
   const locale =
     normalizeLocaleSlug(headerList.get("x-kkval-locale")) ?? DEFAULT_LOCALE;
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-MPSFVHMS";
-  const adsenseClient = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim();
+  const adsenseClient = getAdSenseClient();
 
   return (
     <html
@@ -92,13 +93,16 @@ export default async function RootLayout({
       <head>
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: FOUC_SCRIPT }} />
-        {adsenseClient && (
-          <script
-            async
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
-            crossOrigin="anonymous"
-          />
-        )}
+        {adsenseClient ? (
+          <>
+            <meta name="google-adsense-account" content={adsenseClient} />
+            <script
+              async
+              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
+              crossOrigin="anonymous"
+            />
+          </>
+        ) : null}
       </head>
       {gtmId && <GoogleTagManager gtmId={gtmId} />}
       <body className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">

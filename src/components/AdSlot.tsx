@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { getAdSenseClient } from "@/lib/adsense";
 
 declare global {
   interface Window {
@@ -20,7 +21,7 @@ const SIZE_CLASSES: Record<AdSlotProps["variant"], string> = {
 };
 
 export function AdSlot({ slotId, variant }: AdSlotProps) {
-  const client = process.env.NEXT_PUBLIC_ADSENSE_CLIENT;
+  const client = getAdSenseClient();
   const resolvedSlot =
     slotId ||
     (variant === "leaderboard"

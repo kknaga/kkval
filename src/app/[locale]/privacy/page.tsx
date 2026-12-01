@@ -31,21 +31,76 @@ export async function generateMetadata({
 
 export default function PrivacyPage() {
   return (
-    <article className="mx-auto max-w-3xl space-y-4 px-4 py-10 text-sm leading-relaxed text-zinc-700 sm:px-6 dark:text-zinc-300">
+    <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 text-sm leading-relaxed text-zinc-700 sm:px-6 dark:text-zinc-300">
       <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">
         Privacy Policy
       </h1>
-      <p>
-        kkval.com does not require user accounts or registration. Standard web
-        server access logs and third-party analytics or advertising cookies
-        (such as Google Tag Manager and Google AdSense) may be used to measure
-        traffic and display ads.
-      </p>
-      <p>
-        Theme preference (<code>color-scheme</code>) is stored locally in your
-        browser via <code>localStorage</code> and is never transmitted to our
-        servers.
-      </p>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          1. Overview &amp; Local Browser Storage
+        </h2>
+        <p>
+          kkval.com does not require user accounts or registration. Standard web
+          server access logs and third-party analytics (Google Tag Manager) may
+          be used to measure traffic and maintain site reliability.
+        </p>
+        <p>
+          Theme preference (<code>color-scheme</code>) is stored locally in your
+          browser via <code>localStorage</code> and is never transmitted to our
+          servers.
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          2. Advertising &amp; Cookies
+        </h2>
+        <p>
+          We use <strong>Google AdSense</strong> (and authorized Google
+          advertising partners) to serve advertisements on kkval.com.
+        </p>
+        <p>
+          Third-party vendors, including Google, may use cookies or similar
+          technologies to serve ads based on your prior visits to this website
+          or other websites. You can manage or opt out of personalized
+          advertising by visiting{" "}
+          <a
+            href="https://adssettings.google.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+          >
+            Google Ads Settings
+          </a>{" "}
+          or{" "}
+          <a
+            href="https://optout.aboutads.info"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+          >
+            aboutads.info
+          </a>
+          .
+        </p>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          3. Contact
+        </h2>
+        <p>
+          Questions regarding this Privacy Policy can be sent to{" "}
+          <a
+            href="mailto:contact@kkval.com"
+            className="font-medium text-zinc-900 underline underline-offset-4 dark:text-zinc-100"
+          >
+            contact@kkval.com
+          </a>
+          .
+        </p>
+      </section>
     </article>
   );
 }
