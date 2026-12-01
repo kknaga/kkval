@@ -32,24 +32,32 @@ export function ComparePicker({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex items-center gap-2">
+    <form
+      onSubmit={onSubmit}
+      className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
+    >
       <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
         {label}:
       </span>
-      <input
-        type="text"
-        value={other}
-        onChange={(e) => setOther(e.target.value)}
-        placeholder={placeholder}
-        aria-label={placeholder}
-        className="h-8 w-32 rounded-md border border-zinc-200 bg-white px-2.5 text-xs uppercase text-zinc-900 placeholder:normal-case placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-      />
-      <button
-        type="submit"
-        className="h-8 rounded-md bg-zinc-900 px-3 text-xs font-semibold text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-      >
-        {buttonLabel}
-      </button>
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+        <input
+          type="text"
+          value={other}
+          onChange={(e) => setOther(e.target.value)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+          autoCapitalize="characters"
+          autoCorrect="off"
+          spellCheck={false}
+          className="h-11 min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 text-base uppercase text-zinc-900 placeholder:normal-case placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none sm:h-8 sm:w-32 sm:flex-none sm:rounded-md sm:px-2.5 sm:text-xs dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+        />
+        <button
+          type="submit"
+          className="h-11 shrink-0 rounded-lg bg-zinc-900 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-700 sm:h-8 sm:rounded-md sm:px-3 sm:text-xs dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+        >
+          {buttonLabel}
+        </button>
+      </div>
     </form>
   );
 }

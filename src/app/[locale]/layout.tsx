@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -9,10 +8,9 @@ import {
   SUPPORTED_LOCALES,
 } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
+import { SCREENER_SLUGS } from "@/lib/queries/companies";
 import { buildAbsoluteLocaleAlternates, KKSTAKE_URL } from "@/lib/seo";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { TickerSearch } from "@/components/TickerSearch";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export async function generateMetadata({
   params,
@@ -61,100 +59,42 @@ export default async function LocaleLayout({
   }
 
   const messages = getMessages(locale);
+  const screenerLinks = SCREENER_SLUGS.map((slug) => ({
+    slug,
+    title: messages.screen.cards[slug].title,
+  }));
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/95 backdrop-blur-sm dark:border-zinc-800/80 dark:bg-zinc-950/95">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-          <div className="flex items-center gap-6">
-            <Link
-              href={localizePath("/", locale)}
-              className="inline-flex shrink-0 items-center gap-2 text-zinc-900 transition-opacity hover:opacity-85 dark:text-zinc-100"
-            >
-              <Image
-                src="/logo.svg"
-                alt="kkval.com"
-                width={28}
-                height={28}
-                unoptimized
-                priority
-                className="h-7 w-7 shrink-0"
-              />
-              <span className="font-brand text-[19px] font-bold tracking-[-0.04em]">
-                kkval
-                <span className="text-emerald-600 dark:text-emerald-400">
-                  .com
-                </span>
-              </span>
-            </Link>
-
-            <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex dark:text-zinc-300">
-              <Link
-                href={localizePath("/screen", locale)}
-                className="hover:text-zinc-900 dark:hover:text-zinc-100"
-              >
-                {messages.nav.screeners}
-              </Link>
-              <Link
-                href={localizePath("/compare", locale)}
-                className="hover:text-zinc-900 dark:hover:text-zinc-100"
-              >
-                {messages.nav.compare}
-              </Link>
-              <Link
-                href={localizePath("/methodology", locale)}
-                className="hover:text-zinc-900 dark:hover:text-zinc-100"
-              >
-                {messages.nav.methodology}
-              </Link>
-            </nav>
-          </div>
-
-          <div className="hidden max-w-xs flex-1 sm:block">
-            <TickerSearch
-              locale={locale}
-              placeholder={messages.nav.searchPlaceholder}
-              buttonLabel={messages.nav.searchButton}
-              compact
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <LanguageSwitcher
-              currentLocale={locale}
-              label={messages.nav.languageLabel}
-            />
-            <ThemeToggle
-              switchToDarkLabel={messages.nav.switchToDark}
-              switchToLightLabel={messages.nav.switchToLight}
-            />
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        locale={locale}
+        nav={messages.nav}
+        screenerLinks={screenerLinks}
+      />
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto max-w-6xl space-y-4 px-5 py-10 sm:px-8">
+      <footer className="border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom,0px)] dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="mx-auto max-w-6xl space-y-4 px-4 py-8 sm:px-8 sm:py-10">
           <nav
             aria-label="Footer"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-zinc-600 dark:text-zinc-300"
+            className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm font-medium text-zinc-600 dark:text-zinc-300"
           >
             <Link
               href={localizePath("/screen", locale)}
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               {messages.nav.screeners}
             </Link>
             <Link
               href={localizePath("/compare", locale)}
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               {messages.nav.compare}
             </Link>
             <Link
               href={localizePath("/methodology", locale)}
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               {messages.footer.methodology}
             </Link>
@@ -162,19 +102,19 @@ export default async function LocaleLayout({
               href={KKSTAKE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               kkstake.com
             </a>
             <Link
               href="/privacy"
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               {messages.footer.privacy}
             </Link>
             <Link
               href="/terms"
-              className="hover:text-zinc-900 hover:underline underline-offset-4 dark:hover:text-zinc-100"
+              className="inline-flex min-h-11 items-center py-1.5 hover:text-zinc-900 hover:underline underline-offset-4 sm:min-h-0 dark:hover:text-zinc-100"
             >
               {messages.footer.terms}
             </Link>

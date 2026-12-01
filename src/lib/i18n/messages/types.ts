@@ -22,6 +22,11 @@ export interface Messages {
     languageLabel: string;
     switchToDark: string;
     switchToLight: string;
+    menu: string;
+    close: string;
+    search: string;
+    home: string;
+    quickScreeners: string;
   };
   home: {
     eyebrow: string;
@@ -105,6 +110,18 @@ export interface Messages {
     viewSecFiling: string;
     splitAdjustedNote: string;
     latestXbrlPeriod: string;
+    showAllCharts: string;
+    singleChartView: string;
+    tapBarHint: string;
+    xbrlTags: string;
+    showMoreRows: string;
+    jumpToSection: string;
+    overviewSection: string;
+    chartsSection: string;
+    insidersSection: string;
+    fundsSection: string;
+    provenanceSection: string;
+    filingsSection: string;
   };
   compare: {
     heading: string;
@@ -127,6 +144,24 @@ export interface Messages {
     colFcfTtm: string;
     colVerdict: string;
     empty: string;
+    filterPlaceholder: string;
+    filtersAndSort: string;
+    allVerdicts: string;
+    cashFlowFilter: string;
+    cashFlowAll: string;
+    cashFlowBurning: string;
+    sortBy: string;
+    sortDefault: string;
+    sortRunway: string;
+    sortDilution: string;
+    sortLiquidity: string;
+    sortFcf: string;
+    resetFilters: string;
+    applyFilters: string;
+    moreMetrics: string;
+    viewFullCheck: string;
+    showMoreCount: string;
+    noFilterMatches: string;
     cards: Record<
       | "small-caps-under-12-months-cash"
       | "highest-share-dilution-small-caps"

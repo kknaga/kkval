@@ -98,14 +98,20 @@ export function HealthCheckCard({
         )
       : null;
 
+  const initialWarnings = snapshot.warningsJson.slice(0, 3);
+  const extraWarnings = snapshot.warningsJson.slice(3);
+
   return (
-    <section className="rounded-2xl border border-zinc-200/90 bg-white p-6 shadow-xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/80">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200/80 pb-5 dark:border-zinc-800">
-        <div>
+    <section
+      id="health"
+      className="rounded-2xl border border-zinc-200/90 bg-white p-4 shadow-xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/80"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200/80 pb-4 sm:gap-4 sm:pb-5 dark:border-zinc-800">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
             {msg.company.healthCheckTitle}
           </h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-xs leading-relaxed text-zinc-500 sm:text-sm dark:text-zinc-400">
             {msg.entityClass[company.entityClass]}
             {company.sicDescription ? ` • ${company.sicDescription}` : ""}
             {sData.latestPeriodEnd
@@ -116,7 +122,7 @@ export function HealthCheckCard({
           </p>
         </div>
         <span
-          className={`inline-flex items-center rounded-full border px-4 py-1.5 text-xs font-semibold ${
+          className={`inline-flex shrink-0 items-center rounded-full border px-3.5 py-1 text-xs font-semibold sm:px-4 sm:py-1.5 ${
             VERDICT_STYLES[snapshot.verdict] ?? VERDICT_STYLES.watch
           }`}
         >
@@ -125,7 +131,7 @@ export function HealthCheckCard({
       </div>
 
       {newer8kUrl && sData.newerEarnings8kDate && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50/80 px-4 py-3 text-xs text-sky-900 sm:mt-5 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-200">
           <span>
             {formatMessage(msg.company.newerEarningsBanner, {
               date: sData.newerEarnings8kDate,
@@ -137,106 +143,150 @@ export function HealthCheckCard({
             href={newer8kUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-sky-700 hover:underline dark:text-sky-300"
+            className="inline-flex min-h-9 items-center font-semibold text-sky-700 hover:underline dark:text-sky-300"
           >
             {msg.company.viewSecFiling}
           </a>
         </div>
       )}
 
-      <p className="mt-5 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:text-base dark:text-zinc-300">
-        {summary}
-      </p>
+      <div className="flex flex-col">
+        <p className="order-2 mt-4 max-w-3xl text-sm leading-relaxed text-zinc-600 sm:order-1 sm:mt-5 sm:text-base dark:text-zinc-300">
+          {summary}
+        </p>
 
-      <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.cashRunway}
-          </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {runwayDisplay}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.totalLiquidity}
-          </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {formatCompactCurrency(liquidityValue, currency, locale)}
-          </div>
-          {liquiditySubcaption && (
-            <div className="tabular-nums mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              {liquiditySubcaption}
+        <div className="order-1 mt-4 grid grid-cols-2 gap-2.5 sm:order-2 sm:mt-7 sm:gap-4 lg:grid-cols-3">
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.cashRunway}
             </div>
-          )}
-        </div>
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {runwayDisplay}
+            </div>
+          </div>
 
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.shareDilution1y}
-          </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {dilutionDisplay}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.ttmFreeCashFlow}
-          </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {formatCompactCurrency(
-              snapshot.fcfTtmNative ?? snapshot.fcfTtmUsd,
-              currency,
-              locale,
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.totalLiquidity}
+            </div>
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {formatCompactCurrency(liquidityValue, currency, locale)}
+            </div>
+            {liquiditySubcaption && (
+              <div className="tabular-nums mt-1 text-[11px] text-zinc-500 sm:mt-1.5 sm:text-xs dark:text-zinc-400">
+                {liquiditySubcaption}
+              </div>
             )}
           </div>
-        </div>
 
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.debtVsCash}
-          </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {snapshot.debtToCashRatio !== null
-              ? `${snapshot.debtToCashRatio.toFixed(2)}x`
-              : "—"}
-          </div>
-          {debtSubcaption && (
-            <div className="tabular-nums mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              {debtSubcaption}
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.shareDilution1y}
             </div>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-zinc-200/80 bg-zinc-50/70 p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
-          <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {msg.company.offeringFilings12m}
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {dilutionDisplay}
+            </div>
           </div>
-          <div className="tabular-nums mt-2 text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-100">
-            {snapshot.offeringFilings12m}
+
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.ttmFreeCashFlow}
+            </div>
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {formatCompactCurrency(
+                snapshot.fcfTtmNative ?? snapshot.fcfTtmUsd,
+                currency,
+                locale,
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.debtVsCash}
+            </div>
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {snapshot.debtToCashRatio !== null
+                ? `${snapshot.debtToCashRatio.toFixed(2)}x`
+                : "—"}
+            </div>
+            {debtSubcaption && (
+              <div className="tabular-nums mt-1 text-[11px] text-zinc-500 sm:mt-1.5 sm:text-xs dark:text-zinc-400">
+                {debtSubcaption}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/70 p-3 sm:rounded-2xl sm:p-5 dark:border-zinc-800 dark:bg-zinc-950/60">
+            <div className="text-[11px] font-medium text-zinc-500 sm:text-xs dark:text-zinc-400">
+              {msg.company.offeringFilings12m}
+            </div>
+            <div className="tabular-nums mt-1.5 text-lg leading-tight font-bold wrap-break-word text-zinc-900 sm:mt-2 sm:text-3xl dark:text-zinc-100">
+              {snapshot.offeringFilings12m}
+            </div>
           </div>
         </div>
       </div>
 
       {snapshot.warningsJson.length > 0 && (
-        <ul className="mt-6 space-y-2.5 border-t border-zinc-200 pt-5 dark:border-zinc-800">
-          {snapshot.warningsJson.map((w, idx) => (
-            <li
-              key={`${w.code}-${idx}`}
-              className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300"
-            >
-              <span
-                className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                  WARNING_DOT[w.severity] ?? WARNING_DOT.info
-                }`}
-                aria-hidden="true"
-              />
-              <span>{renderHealthWarning(w, locale)}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5 border-t border-zinc-200 pt-4 sm:mt-6 sm:pt-5 dark:border-zinc-800">
+          <ul className="space-y-2.5">
+            {initialWarnings.map((w, idx) => (
+              <li
+                key={`${w.code}-${idx}`}
+                className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300"
+              >
+                <span
+                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                    WARNING_DOT[w.severity] ?? WARNING_DOT.info
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{renderHealthWarning(w, locale)}</span>
+              </li>
+            ))}
+            {extraWarnings.map((w, idx) => (
+              <li
+                key={`${w.code}-desktop-${idx}`}
+                className="hidden items-start gap-2.5 text-sm text-zinc-700 md:flex dark:text-zinc-300"
+              >
+                <span
+                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                    WARNING_DOT[w.severity] ?? WARNING_DOT.info
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>{renderHealthWarning(w, locale)}</span>
+              </li>
+            ))}
+          </ul>
+
+          {extraWarnings.length > 0 && (
+            <details className="mt-3 md:hidden">
+              <summary className="inline-flex min-h-10 cursor-pointer items-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                {formatMessage(msg.company.showMoreRows, {
+                  count: extraWarnings.length,
+                })}
+              </summary>
+              <ul className="mt-2 space-y-2.5">
+                {extraWarnings.map((w, idx) => (
+                  <li
+                    key={`${w.code}-mobile-${idx}`}
+                    className="flex items-start gap-2.5 text-sm text-zinc-700 dark:text-zinc-300"
+                  >
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                        WARNING_DOT[w.severity] ?? WARNING_DOT.info
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{renderHealthWarning(w, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
     </section>
   );

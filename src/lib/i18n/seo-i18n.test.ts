@@ -73,6 +73,16 @@ describe("i18n and SEO routing helpers", () => {
       assert.ok(msg.company.viewSecFiling.length > 0);
       assert.ok(msg.company.splitAdjustedNote.length > 0);
       assert.ok(msg.company.latestXbrlPeriod.length > 0);
+      assert.ok(msg.nav.menu.length > 0);
+      assert.ok(msg.nav.close.length > 0);
+      assert.ok(msg.nav.search.length > 0);
+      assert.ok(msg.nav.home.length > 0);
+      assert.ok(msg.nav.quickScreeners.length > 0);
+      assert.ok(msg.screen.filtersAndSort.length > 0);
+      assert.ok(msg.screen.showMoreCount.includes("{count}"));
+      assert.ok(msg.company.showAllCharts.length > 0);
+      assert.ok(msg.company.xbrlTags.length > 0);
+      assert.ok(msg.company.showMoreRows.includes("{count}"));
 
       const summary = renderHealthSummary(sample, loc.slug);
       assert.ok(summary.includes("RGTI"));

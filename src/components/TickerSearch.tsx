@@ -17,6 +17,8 @@ interface TickerSearchProps {
   placeholder: string;
   buttonLabel: string;
   compact?: boolean;
+  autoFocus?: boolean;
+  onNavigate?: () => void;
 }
 
 export function TickerSearch({
@@ -24,6 +26,8 @@ export function TickerSearch({
   placeholder,
   buttonLabel,
   compact = false,
+  autoFocus = false,
+  onNavigate,
 }: TickerSearchProps) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -31,6 +35,14 @@ export function TickerSearch({
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (autoFocus) {
+      const id = requestAnimationFrame(() => inputRef.current?.focus());
+      return () => cancelAnimationFrame(id);
+    }
+  }, [autoFocus]);
 
   useEffect(() => {
     const q = query.trim();
@@ -53,7 +65,7 @@ export function TickerSearch({
   }, [query]);
 
   useEffect(() => {
-    function onDocClick(e: MouseEvent) {
+    function onDocPointerDown(e: PointerEvent) {
       if (
         containerRef.current &&
         !containerRef.current.contains(e.target as Node)
@@ -61,13 +73,14 @@ export function TickerSearch({
         setOpen(false);
       }
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
+    document.addEventListener("pointerdown", onDocPointerDown);
+    return () => document.removeEventListener("pointerdown", onDocPointerDown);
   }, []);
 
   function navigateToTicker(ticker: string) {
     setOpen(false);
     setQuery("");
+    onNavigate?.();
     router.push(localizePath(`/stock/${ticker.toUpperCase()}`, locale));
   }
 
@@ -95,7 +108,13 @@ export function TickerSearch({
             aria-hidden="true"
           />
           <input
+            ref={inputRef}
             type="text"
+            inputMode="search"
+            enterKeyHint="search"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
             value={query}
             onChange={(e) => {
               const val = e.target.value;
@@ -121,7 +140,9 @@ export function TickerSearch({
             placeholder={placeholder}
             aria-label={placeholder}
             className={`w-full border border-zinc-200 bg-white pl-10 pr-4 text-zinc-900 placeholder:text-zinc-400 focus:border-emerald-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 ${
-              compact ? "h-9 rounded-lg text-xs" : "h-12 rounded-xl text-sm shadow-xs"
+              compact
+                ? "h-11 rounded-lg text-base md:h-9 md:text-xs"
+                : "h-12 rounded-xl text-base shadow-xs sm:text-sm"
             }`}
           />
         </div>
@@ -145,7 +166,7 @@ export function TickerSearch({
               <button
                 type="button"
                 onClick={() => navigateToTicker(h.ticker)}
-                className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
+                className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
                   idx === activeIdx
                     ? "bg-zinc-100 dark:bg-zinc-800"
                     : "hover:bg-zinc-100 dark:hover:bg-zinc-800"

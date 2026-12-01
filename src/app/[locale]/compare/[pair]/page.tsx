@@ -217,22 +217,133 @@ export default async function ComparePairPage({ params }: PageProps) {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 px-5 py-10 sm:px-8 sm:py-12">
-      <header className="space-y-2 border-b border-zinc-200 pb-6 dark:border-zinc-800">
-        <h1 className="text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-10 sm:px-8 sm:py-12">
+      <header className="space-y-2 border-b border-zinc-200 pb-5 sm:pb-6 dark:border-zinc-800">
+        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
           {formatMessage(msg.compare.heading, {
             tickerA: profA.company.ticker,
             tickerB: profB.company.ticker,
           })}
         </h1>
-        <p className="max-w-2xl text-base text-zinc-500 dark:text-zinc-400">
+        <p className="max-w-2xl text-sm text-zinc-500 sm:text-base dark:text-zinc-400">
           {msg.compare.subheading}
         </p>
       </header>
 
       <AdSlot variant="leaderboard" />
 
-      <div className="overflow-x-auto rounded-2xl border border-zinc-200/90 bg-white dark:border-zinc-800 dark:bg-zinc-900/70">
+      {/* Mobile Zero-Horizontal-Scroll Comparison Cards */}
+      <div className="space-y-3 sm:hidden">
+        <div className="sticky top-14 z-10 grid grid-cols-2 gap-2.5 rounded-2xl border border-zinc-200/90 bg-white/95 p-3 backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/95">
+          <Link
+            href={localizePath(`/stock/${profA.company.ticker}`, locale)}
+            className="flex min-w-0 items-center gap-2.5 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950/60"
+          >
+            <CompanyBadge ticker={profA.company.ticker} size="md" />
+            <div className="min-w-0">
+              <div className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                {profA.company.ticker}
+              </div>
+              <div className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                {cleanCompanyName(profA.company.name) || profA.company.name}
+              </div>
+            </div>
+          </Link>
+
+          <Link
+            href={localizePath(`/stock/${profB.company.ticker}`, locale)}
+            className="flex min-w-0 items-center gap-2.5 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-950/60"
+          >
+            <CompanyBadge ticker={profB.company.ticker} size="md" />
+            <div className="min-w-0">
+              <div className="font-mono text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                {profB.company.ticker}
+              </div>
+              <div className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                {cleanCompanyName(profB.company.name) || profB.company.name}
+              </div>
+            </div>
+          </Link>
+        </div>
+
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className="rounded-2xl border border-zinc-200/90 bg-white p-3.5 dark:border-zinc-800 dark:bg-zinc-900/70"
+          >
+            <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+              {r.label}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2.5">
+              <div
+                className={`rounded-xl border p-2.5 ${
+                  r.winner === "A"
+                    ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/40"
+                    : "border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50"
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  <span>{profA.company.ticker}</span>
+                  {r.winner === "A" && (
+                    <span
+                      aria-label={msg.compare.winner}
+                      className="font-sans font-bold text-emerald-700 dark:text-emerald-400"
+                    >
+                      ✓
+                    </span>
+                  )}
+                </div>
+                <div
+                  className={`tabular-nums mt-0.5 text-sm font-bold ${
+                    r.winner === "A"
+                      ? "text-emerald-800 dark:text-emerald-300"
+                      : "text-zinc-900 dark:text-zinc-100"
+                  }`}
+                >
+                  {r.valA}
+                </div>
+              </div>
+
+              <div
+                className={`rounded-xl border p-2.5 ${
+                  r.winner === "B"
+                    ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/40"
+                    : "border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50"
+                }`}
+              >
+                <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                  <span>{profB.company.ticker}</span>
+                  {r.winner === "B" && (
+                    <span
+                      aria-label={msg.compare.winner}
+                      className="font-sans font-bold text-emerald-700 dark:text-emerald-400"
+                    >
+                      ✓
+                    </span>
+                  )}
+                </div>
+                <div
+                  className={`tabular-nums mt-0.5 text-sm font-bold ${
+                    r.winner === "B"
+                      ? "text-emerald-800 dark:text-emerald-300"
+                      : "text-zinc-900 dark:text-zinc-100"
+                  }`}
+                >
+                  {r.valB}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Desktop Comparison Table */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={`${profA.company.ticker} vs ${profB.company.ticker}`}
+        className="hidden overflow-x-auto rounded-2xl border border-zinc-200/90 bg-white sm:block dark:border-zinc-800 dark:bg-zinc-900/70"
+      >
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50/70 dark:border-zinc-800 dark:bg-zinc-950/50">
@@ -287,6 +398,11 @@ export default async function ComparePairPage({ params }: PageProps) {
                   }`}
                 >
                   {r.valA}
+                  {r.winner === "A" && (
+                    <span className="ml-1.5 text-xs" aria-label={msg.compare.winner}>
+                      ✓
+                    </span>
+                  )}
                 </td>
                 <td
                   className={`tabular-nums px-5 py-4 text-sm font-semibold ${
@@ -296,6 +412,11 @@ export default async function ComparePairPage({ params }: PageProps) {
                   }`}
                 >
                   {r.valB}
+                  {r.winner === "B" && (
+                    <span className="ml-1.5 text-xs" aria-label={msg.compare.winner}>
+                      ✓
+                    </span>
+                  )}
                 </td>
               </tr>
             ))}

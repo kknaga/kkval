@@ -21,6 +21,8 @@ function hashIndex(seed: string): number {
 const BADGE_SIZE_STYLES = {
   md: "h-12 w-12 rounded-xl text-xs",
   lg: "h-16 w-16 rounded-2xl text-sm",
+  responsive:
+    "h-11 w-11 rounded-xl text-[11px] sm:h-16 sm:w-16 sm:rounded-2xl sm:text-sm",
 } as const;
 
 export function CompanyBadge({

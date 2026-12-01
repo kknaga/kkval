@@ -40,7 +40,7 @@ export default async function MethodologyPage({
   const msg = getMessages(locale);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6 px-4 py-10 text-sm leading-relaxed text-zinc-700 sm:px-6 dark:text-zinc-300">
+    <article className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-sm leading-relaxed text-zinc-700 sm:px-6 sm:py-10 dark:text-zinc-300 [&_code]:rounded [&_code]:bg-zinc-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs dark:[&_code]:bg-zinc-900">
       <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-zinc-50">
         {msg.nav.methodology}
       </h1>
