@@ -143,6 +143,7 @@ export const companies = pgTable(
   },
   (table) => [
     index("companies_ticker_lower_idx").on(sql`LOWER(${table.ticker})`),
+    index("companies_all_tickers_gin_idx").using("gin", table.allTickers),
     index("companies_indexable_class_idx").on(
       table.isIndexable,
       table.entityClass,

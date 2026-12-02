@@ -85,20 +85,22 @@ export async function searchCompanies(
 async function queryCompanyByTickerOrAlias(
   rawTicker: string,
 ): Promise<CompanyRow | null> {
-  const upper = rawTicker.trim().toUpperCase();
-  if (!upper) return null;
+  const trimmed = rawTicker.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  const upper = trimmed.toUpperCase();
   try {
     const [direct] = await db
       .select()
       .from(companies)
-      .where(sql`UPPER(${companies.ticker}) = ${upper}`)
+      .where(sql`LOWER(${companies.ticker}) = ${lower}`)
       .limit(1);
     if (direct) return direct;
 
     const [alias] = await db
       .select()
       .from(companies)
-      .where(sql`${upper} = ANY(${companies.allTickers})`)
+      .where(sql`${companies.allTickers} @> ARRAY[${upper}]::text[]`)
       .limit(1);
     return alias ?? null;
   } catch {
