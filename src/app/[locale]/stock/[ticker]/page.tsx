@@ -23,11 +23,30 @@ import {
 import { AdSlot } from "@/components/AdSlot";
 import { CompanyBadge } from "@/components/CompanyBadge";
 import { ComparePicker } from "@/components/ComparePicker";
-import { FinancialCharts } from "@/components/FinancialCharts";
+import { FinancialCharts, type FinancialChartPeriod } from "@/components/FinancialCharts";
 import { HealthCheckCard } from "@/components/HealthCheckCard";
 import { ProvenanceTable } from "@/components/ProvenanceTable";
 
+import type { FinancialPeriodRow } from "@/db/schema";
+
 export const revalidate = 3600;
+
+function toChartPeriod(p: FinancialPeriodRow): FinancialChartPeriod {
+  return {
+    periodEnd: p.periodEnd,
+    periodType: p.periodType,
+    isDecumulated: p.isDecumulated,
+    revenue: p.revenue,
+    grossProfit: p.grossProfit,
+    netIncome: p.netIncome,
+    totalLiquidity: p.totalLiquidity,
+    totalDebt: p.totalDebt,
+    operatingCashFlow: p.operatingCashFlow,
+    capex: p.capex,
+    freeCashFlow: p.freeCashFlow,
+    sharesOutstanding: p.sharesOutstanding,
+  };
+}
 
 interface PageProps {
   params: Promise<{
@@ -434,8 +453,8 @@ export default async function StockPage({ params }: PageProps) {
 
       {/* Charts */}
       <FinancialCharts
-        annual={annual}
-        quarterly={quarterly}
+        annual={annual.slice(0, 8).map(toChartPeriod)}
+        quarterly={quarterly.slice(0, 12).map(toChartPeriod)}
         currency={currency}
         locale={locale}
         labels={{

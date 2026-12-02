@@ -1,5 +1,6 @@
 import type { HealthSummaryData, HealthWarning } from "@/db/schema";
 import { formatCompactCurrency, formatPercent, normalizeLocaleSlug } from "@/lib/i18n/locales";
+import { formatMessage } from "@/lib/i18n/format-message";
 import { deMessages } from "./de";
 import { enMessages } from "./en";
 import { esMessages } from "./es";
@@ -20,19 +21,11 @@ const DICTIONARIES: Record<string, Messages> = {
 };
 
 export type { Messages };
+export { formatMessage };
 
 export function getMessages(locale: string | null | undefined): Messages {
   const normalized = normalizeLocaleSlug(locale) ?? "en";
   return DICTIONARIES[normalized] ?? enMessages;
-}
-
-export function formatMessage(
-  template: string,
-  vars: Record<string, string | number>,
-): string {
-  return template.replace(/\{(\w+)\}/g, (_match, key: string) =>
-    vars[key] !== undefined ? String(vars[key]) : `{${key}}`,
-  );
 }
 
 export function renderHealthWarning(

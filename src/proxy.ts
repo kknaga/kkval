@@ -48,24 +48,16 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
-  const requestHeaders = new Headers(request.headers);
-
   if (matchedLocale) {
-    requestHeaders.set("x-kkval-locale", matchedLocale);
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
+    return NextResponse.next();
   }
 
   // Unprefixed path -> internally rewrite to /en/... without changing URL
-  requestHeaders.set("x-kkval-locale", DEFAULT_LOCALE);
   const rewriteUrl = request.nextUrl.clone();
   rewriteUrl.pathname =
     pathname === "/" ? `/${DEFAULT_LOCALE}` : `/${DEFAULT_LOCALE}${pathname}`;
 
-  return NextResponse.rewrite(rewriteUrl, {
-    request: { headers: requestHeaders },
-  });
+  return NextResponse.rewrite(rewriteUrl);
 }
 
 export const config = {

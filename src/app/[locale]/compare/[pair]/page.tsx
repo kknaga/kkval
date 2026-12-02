@@ -9,7 +9,7 @@ import {
   normalizeLocaleSlug,
 } from "@/lib/i18n/locales";
 import { formatMessage, getMessages } from "@/lib/i18n/messages";
-import { getFullCompanyProfile } from "@/lib/queries/companies";
+import { getCompanyWithSnapshot } from "@/lib/queries/companies";
 import {
   buildAbsoluteLocaleAlternates,
   buildSocialMetadata,
@@ -43,8 +43,8 @@ export async function generateMetadata({
   }
   const { a, b, slug } = canonicalizeComparePair(parsed.rawA, parsed.rawB);
   const [profA, profB] = await Promise.all([
-    getFullCompanyProfile(a, { allowOnDemand: true }),
-    getFullCompanyProfile(b, { allowOnDemand: true }),
+    getCompanyWithSnapshot(a, { allowOnDemand: true }),
+    getCompanyWithSnapshot(b, { allowOnDemand: true }),
   ]);
   const bothIndexable = Boolean(
     profA?.company.isIndexable && profB?.company.isIndexable,
@@ -86,8 +86,8 @@ export default async function ComparePairPage({ params }: PageProps) {
   }
 
   const [profA, profB] = await Promise.all([
-    getFullCompanyProfile(a, { allowOnDemand: true }),
-    getFullCompanyProfile(b, { allowOnDemand: true }),
+    getCompanyWithSnapshot(a, { allowOnDemand: true }),
+    getCompanyWithSnapshot(b, { allowOnDemand: true }),
   ]);
 
   if (!profA || !profB) {

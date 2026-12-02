@@ -1,6 +1,12 @@
 import { ensureCompanyIngested, refreshCompanyIfStale } from "@/lib/sec/on-demand";
 import { and, asc, desc, eq, gte, ilike, isNotNull, lt, ne, or, sql } from "drizzle-orm";
+import { cache } from "react";
 import { db } from "@/db";
+
+const reactCache =
+  typeof cache === "function"
+    ? cache
+    : <T extends (...args: never[]) => unknown>(fn: T): T => fn;
 import {
   companies,
   companyHealthSnapshots,
@@ -126,116 +132,187 @@ export async function findCompanyByTickerOrAlias(
   return queryCompanyByTickerOrAlias(rawTicker);
 }
 
+const getCompanyWithSnapshotCached = reactCache(
+  async (
+    normalizedTicker: string,
+    allowOnDemand: boolean,
+  ): Promise<{
+    company: CompanyRow;
+    snapshot: CompanyHealthSnapshotRow | null;
+  } | null> => {
+    const company = await findCompanyByTickerOrAlias(normalizedTicker, {
+      allowOnDemand,
+    });
+    if (!company) return null;
+    try {
+      const [snapshot] = await db
+        .select()
+        .from(companyHealthSnapshots)
+        .where(eq(companyHealthSnapshots.cik, company.cik))
+        .limit(1);
+      return {
+        company,
+        snapshot: snapshot ?? null,
+      };
+    } catch {
+      return null;
+    }
+  },
+);
+
+export async function getCompanyWithSnapshot(
+  rawTicker: string,
+  options: { allowOnDemand?: boolean } = {},
+): Promise<{
+  company: CompanyRow;
+  snapshot: CompanyHealthSnapshotRow | null;
+} | null> {
+  const normalized = rawTicker.trim().toUpperCase();
+  if (!normalized) return null;
+  return getCompanyWithSnapshotCached(normalized, Boolean(options.allowOnDemand));
+}
+
+const getFullCompanyProfileCached = reactCache(
+  async (
+    normalizedTicker: string,
+    allowOnDemand: boolean,
+  ): Promise<FullCompanyProfile | null> => {
+    const company = await findCompanyByTickerOrAlias(normalizedTicker, {
+      allowOnDemand,
+    });
+    if (!company) return null;
+
+    try {
+      const [
+        snapshotRows,
+        annualRows,
+        quarterlyRows,
+        insiderRows,
+        latestInstQuarter,
+        filingRows,
+        peerRows,
+      ] = await Promise.all([
+        db
+          .select()
+          .from(companyHealthSnapshots)
+          .where(eq(companyHealthSnapshots.cik, company.cik))
+          .limit(1),
+        db
+          .select()
+          .from(financialPeriods)
+          .where(
+            and(
+              eq(financialPeriods.cik, company.cik),
+              eq(financialPeriods.periodType, "annual"),
+            ),
+          )
+          .orderBy(desc(financialPeriods.periodEnd))
+          .limit(10),
+        db
+          .select()
+          .from(financialPeriods)
+          .where(
+            and(
+              eq(financialPeriods.cik, company.cik),
+              eq(financialPeriods.periodType, "quarterly"),
+            ),
+          )
+          .orderBy(desc(financialPeriods.periodEnd))
+          .limit(14),
+        db
+          .select()
+          .from(insiderTransactions)
+          .where(eq(insiderTransactions.cik, company.cik))
+          .orderBy(desc(insiderTransactions.filingDate), desc(insiderTransactions.id))
+          .limit(35),
+        db
+          .select({ quarterEnd: institutionalHoldings.quarterEnd })
+          .from(institutionalHoldings)
+          .where(eq(institutionalHoldings.cik, company.cik))
+          .orderBy(desc(institutionalHoldings.quarterEnd))
+          .limit(1),
+        db
+          .select()
+          .from(recentFilings)
+          .where(eq(recentFilings.cik, company.cik))
+          .orderBy(desc(recentFilings.filingDate))
+          .limit(25),
+        company.sic
+          ? db
+              .select({ ticker: companies.ticker, name: companies.name })
+              .from(companies)
+              .where(
+                and(
+                  eq(companies.sic, company.sic),
+                  eq(companies.isIndexable, true),
+                  ne(companies.cik, company.cik),
+                ),
+              )
+              .orderBy(desc(companies.periodsCount), asc(companies.ticker))
+              .limit(6)
+          : Promise.resolve([]),
+      ]);
+
+      const institutions = latestInstQuarter[0]
+        ? await db
+            .select()
+            .from(institutionalHoldings)
+            .where(
+              and(
+                eq(institutionalHoldings.cik, company.cik),
+                eq(
+                  institutionalHoldings.quarterEnd,
+                  latestInstQuarter[0].quarterEnd,
+                ),
+              ),
+            )
+            .orderBy(desc(institutionalHoldings.valueUsd))
+            .limit(25)
+        : [];
+
+      const peers: Array<{ ticker: string; name: string }> = [...peerRows];
+      if (peers.length < 4) {
+        const extra = await db
+          .select({ ticker: companies.ticker, name: companies.name })
+          .from(companies)
+          .where(
+            and(
+              eq(companies.entityClass, company.entityClass),
+              eq(companies.isIndexable, true),
+              ne(companies.cik, company.cik),
+            ),
+          )
+          .orderBy(desc(companies.periodsCount), asc(companies.ticker))
+          .limit(6 - peers.length);
+        const seen = new Set(peers.map((p) => p.ticker));
+        for (const e of extra) {
+          if (!seen.has(e.ticker)) peers.push(e);
+        }
+      }
+
+      return {
+        company,
+        snapshot: snapshotRows[0] ?? null,
+        annual: annualRows,
+        quarterly: quarterlyRows,
+        insiders: insiderRows,
+        institutions,
+        filings: filingRows,
+        peers,
+      };
+    } catch {
+      return null;
+    }
+  },
+);
+
 export async function getFullCompanyProfile(
   rawTicker: string,
   options: { allowOnDemand?: boolean } = {},
 ): Promise<FullCompanyProfile | null> {
-  const company = await findCompanyByTickerOrAlias(rawTicker, options);
-  if (!company) return null;
-
-  try {
-    const [
-      snapshotRows,
-      periodRows,
-      insiderRows,
-      latestInstQuarter,
-      filingRows,
-      peerRows,
-    ] = await Promise.all([
-      db
-        .select()
-        .from(companyHealthSnapshots)
-        .where(eq(companyHealthSnapshots.cik, company.cik))
-        .limit(1),
-      db
-        .select()
-        .from(financialPeriods)
-        .where(eq(financialPeriods.cik, company.cik))
-        .orderBy(desc(financialPeriods.periodEnd)),
-      db
-        .select()
-        .from(insiderTransactions)
-        .where(eq(insiderTransactions.cik, company.cik))
-        .orderBy(desc(insiderTransactions.filingDate), desc(insiderTransactions.id))
-        .limit(35),
-      db
-        .select({ quarterEnd: institutionalHoldings.quarterEnd })
-        .from(institutionalHoldings)
-        .where(eq(institutionalHoldings.cik, company.cik))
-        .orderBy(desc(institutionalHoldings.quarterEnd))
-        .limit(1),
-      db
-        .select()
-        .from(recentFilings)
-        .where(eq(recentFilings.cik, company.cik))
-        .orderBy(desc(recentFilings.filingDate))
-        .limit(25),
-      company.sic
-        ? db
-            .select({ ticker: companies.ticker, name: companies.name })
-            .from(companies)
-            .where(
-              and(
-                eq(companies.sic, company.sic),
-                eq(companies.isIndexable, true),
-                ne(companies.cik, company.cik),
-              ),
-            )
-            .orderBy(desc(companies.periodsCount), asc(companies.ticker))
-            .limit(6)
-        : Promise.resolve([]),
-    ]);
-
-    const institutions = latestInstQuarter[0]
-      ? await db
-          .select()
-          .from(institutionalHoldings)
-          .where(
-            and(
-              eq(institutionalHoldings.cik, company.cik),
-              eq(
-                institutionalHoldings.quarterEnd,
-                latestInstQuarter[0].quarterEnd,
-              ),
-            ),
-          )
-          .orderBy(desc(institutionalHoldings.valueUsd))
-          .limit(25)
-      : [];
-
-    const peers: Array<{ ticker: string; name: string }> = [...peerRows];
-    if (peers.length < 4) {
-      const extra = await db
-        .select({ ticker: companies.ticker, name: companies.name })
-        .from(companies)
-        .where(
-          and(
-            eq(companies.entityClass, company.entityClass),
-            eq(companies.isIndexable, true),
-            ne(companies.cik, company.cik),
-          ),
-        )
-        .orderBy(desc(companies.periodsCount), asc(companies.ticker))
-        .limit(6 - peers.length);
-      const seen = new Set(peers.map((p) => p.ticker));
-      for (const e of extra) {
-        if (!seen.has(e.ticker)) peers.push(e);
-      }
-    }
-
-    return {
-      company,
-      snapshot: snapshotRows[0] ?? null,
-      annual: periodRows.filter((p) => p.periodType === "annual"),
-      quarterly: periodRows.filter((p) => p.periodType === "quarterly"),
-      insiders: insiderRows,
-      institutions,
-      filings: filingRows,
-      peers,
-    };
-  } catch {
-    return null;
-  }
+  const normalized = rawTicker.trim().toUpperCase();
+  if (!normalized) return null;
+  return getFullCompanyProfileCached(normalized, Boolean(options.allowOnDemand));
 }
 
 export async function getHomePageData(): Promise<{

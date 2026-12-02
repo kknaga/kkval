@@ -173,12 +173,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.font-display {
-  font-family: var(--font-display);
-}
-
 .font-brand {
-  font-family: var(--font-display);
+  font-family: var(--font-display), Georgia, Cambria, "Times New Roman", serif;
 }
 
 .kk-double-rule-top {

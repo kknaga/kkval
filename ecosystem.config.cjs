@@ -9,6 +9,7 @@ module.exports = {
       name: "kkval-web",
       script: "node_modules/.bin/next",
       args: `start -p ${port}`,
+      node_args: "--max-old-space-size=384",
       cwd: __dirname,
       instances: 1,
       exec_mode: "fork",

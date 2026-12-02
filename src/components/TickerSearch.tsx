@@ -48,11 +48,15 @@ export function TickerSearch({
     const q = query.trim();
     if (!q) return;
 
+    const controller = new AbortController();
     const handle = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
+          signal: controller.signal,
+        });
         if (!res.ok) return;
         const json = (await res.json()) as { results?: SearchHit[] };
+        if (controller.signal.aborted) return;
         setHits(json.results ?? []);
         setOpen((json.results ?? []).length > 0);
         setActiveIdx(-1);
@@ -61,7 +65,10 @@ export function TickerSearch({
       }
     }, 140);
 
-    return () => clearTimeout(handle);
+    return () => {
+      clearTimeout(handle);
+      controller.abort();
+    };
   }, [query]);
 
   useEffect(() => {

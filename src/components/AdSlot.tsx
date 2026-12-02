@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { getAdSenseClient } from "@/lib/adsense";
 
@@ -21,6 +22,7 @@ const SIZE_CLASSES: Record<AdSlotProps["variant"], string> = {
 };
 
 export function AdSlot({ slotId, variant }: AdSlotProps) {
+  const pathname = usePathname();
   const client = getAdSenseClient();
   const resolvedSlot =
     slotId ||
@@ -30,17 +32,18 @@ export function AdSlot({ slotId, variant }: AdSlotProps) {
         ? process.env.NEXT_PUBLIC_ADSENSE_SLOT_MID
         : process.env.NEXT_PUBLIC_ADSENSE_SLOT_SIDEBAR);
 
-  const pushed = useRef(false);
+  const insRef = useRef<HTMLModElement>(null);
 
   useEffect(() => {
-    if (!client || !resolvedSlot || pushed.current) return;
+    const ins = insRef.current;
+    if (!client || !resolvedSlot || !ins) return;
+    if (ins.getAttribute("data-adsbygoogle-status")) return;
     try {
-      pushed.current = true;
       (window.adsbygoogle = window.adsbygoogle || []).push({});
     } catch {
       // Ignore AdSense block/adblocker errors
     }
-  }, [client, resolvedSlot]);
+  }, [client, resolvedSlot, pathname]);
 
   if (!client || !resolvedSlot) {
     return null;
@@ -52,6 +55,8 @@ export function AdSlot({ slotId, variant }: AdSlotProps) {
       className={`my-4 flex items-center justify-center overflow-hidden rounded-md border border-rule bg-subtle/40 ${SIZE_CLASSES[variant]}`}
     >
       <ins
+        key={pathname}
+        ref={insRef}
         className="adsbygoogle block w-full text-center"
         data-ad-client={client}
         data-ad-slot={resolvedSlot}

@@ -18,7 +18,8 @@ import {
   formatPercent,
   localizePath,
 } from "@/lib/i18n/locales";
-import { formatMessage, type Messages } from "@/lib/i18n/messages";
+import { formatMessage } from "@/lib/i18n/format-message";
+import type { Messages } from "@/lib/i18n/messages/types";
 import type { ScreenerSlug } from "@/lib/queries/companies";
 
 export interface ScreenerRowItem {

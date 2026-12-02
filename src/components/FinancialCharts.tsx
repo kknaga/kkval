@@ -8,9 +8,25 @@ import {
   formatPercent,
 } from "@/lib/i18n/locales";
 
+export type FinancialChartPeriod = Pick<
+  FinancialPeriodRow,
+  | "periodEnd"
+  | "periodType"
+  | "isDecumulated"
+  | "revenue"
+  | "grossProfit"
+  | "netIncome"
+  | "totalLiquidity"
+  | "totalDebt"
+  | "operatingCashFlow"
+  | "capex"
+  | "freeCashFlow"
+  | "sharesOutstanding"
+>;
+
 interface FinancialChartsProps {
-  annual: FinancialPeriodRow[];
-  quarterly: FinancialPeriodRow[];
+  annual: FinancialChartPeriod[];
+  quarterly: FinancialChartPeriod[];
   currency: string;
   locale: string;
   labels: {
@@ -41,11 +57,11 @@ interface ContextRow {
 
 interface InteractiveChartProps {
   title: string;
-  periods: FinancialPeriodRow[];
+  periods: FinancialChartPeriod[];
   labelA: string;
   labelB?: string;
-  pickA: (p: FinancialPeriodRow) => number | null;
-  pickB?: (p: FinancialPeriodRow) => number | null;
+  pickA: (p: FinancialChartPeriod) => number | null;
+  pickB?: (p: FinancialChartPeriod) => number | null;
   colorA: string;
   colorB?: string;
   formatVal: (v: number | null) => string;
@@ -53,9 +69,9 @@ interface InteractiveChartProps {
   tapBarHint: string;
   showTrendLine?: boolean;
   buildContext: (
-    p: FinancialPeriodRow,
-    prev: FinancialPeriodRow | undefined,
-    first: FinancialPeriodRow | undefined,
+    p: FinancialChartPeriod,
+    prev: FinancialChartPeriod | undefined,
+    first: FinancialChartPeriod | undefined,
   ) => ContextRow[];
 }
 

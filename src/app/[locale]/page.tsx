@@ -14,7 +14,7 @@ import { AdSlot } from "@/components/AdSlot";
 import { FloorTickerTape, type FloorTapeItem } from "@/components/FloorTickerTape";
 import { TickerSearch } from "@/components/TickerSearch";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 const DEFAULT_COMPARE_PAIRS = [
   ["AAPL", "MSFT"],
