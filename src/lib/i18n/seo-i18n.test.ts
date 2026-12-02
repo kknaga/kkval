@@ -8,7 +8,13 @@ import {
   SUPPORTED_LOCALES,
 } from "./locales";
 import { getMessages, renderHealthSummary } from "./messages";
-import { canonicalizeComparePair, parseCompareSlug, serializeJsonLd } from "../seo";
+import {
+  canonicalizeComparePair,
+  canonicalizeCompareTickers,
+  parseCompareSlug,
+  parseCompareTickers,
+  serializeJsonLd,
+} from "../seo";
 
 describe("i18n and SEO routing helpers", () => {
   it("keeps English unprefixed and supports all 7 language paths without ticker collisions", () => {
@@ -38,6 +44,40 @@ describe("i18n and SEO routing helpers", () => {
     });
     assert.equal(parseCompareSlug("AAPL-vs-AAPL"), null);
     assert.equal(serializeJsonLd({ a: "<script>" }), '{"a":"\\u003cscript>"}');
+
+    assert.deepEqual(canonicalizeCompareTickers(["nvda", "amd", "intc"]), {
+      tickers: ["AMD", "INTC", "NVDA"],
+      slug: "AMD-vs-INTC-vs-NVDA",
+    });
+    assert.deepEqual(
+      canonicalizeCompareTickers(["msft", "aapl"]),
+      {
+        tickers: ["AAPL", "MSFT"],
+        slug: canonicalizeComparePair("msft", "aapl").slug,
+      },
+    );
+    assert.deepEqual(canonicalizeCompareTickers(["a", "b", "c", "d"]), {
+      tickers: ["A", "B", "C", "D"],
+      slug: "A-vs-B-vs-C-vs-D",
+    });
+    assert.equal(canonicalizeCompareTickers(["a", "b", "c", "d", "e"]), null);
+    assert.equal(canonicalizeCompareTickers(["AAPL", "AAPL"]), null);
+    assert.equal(canonicalizeCompareTickers(["AAPL", "bad/ticker"]), null);
+
+    assert.deepEqual(parseCompareTickers("AAPL-vs-MSFT-vs-NVDA"), [
+      "AAPL",
+      "MSFT",
+      "NVDA",
+    ]);
+    assert.deepEqual(parseCompareTickers("aapl-vs-msft-vs-googl-vs-meta"), [
+      "AAPL",
+      "MSFT",
+      "GOOGL",
+      "META",
+    ]);
+    assert.equal(parseCompareTickers("AAPL"), null);
+    assert.equal(parseCompareTickers("AAPL-vs-AAPL-vs-MSFT"), null);
+    assert.equal(parseCompareTickers("A-vs-B-vs-C-vs-D-vs-E"), null);
   });
 
   it("renders deterministic localized summaries across all 7 languages", () => {
@@ -83,6 +123,18 @@ describe("i18n and SEO routing helpers", () => {
       assert.ok(msg.company.showAllCharts.length > 0);
       assert.ok(msg.company.xbrlTags.length > 0);
       assert.ok(msg.company.showMoreRows.includes("{count}"));
+      assert.ok(msg.compare.builderTitle.length > 0);
+      assert.ok(msg.compare.leadsCount.includes("{won}"));
+      assert.ok(msg.screen.builderTitle.length > 0);
+      assert.ok(msg.screen.compareSelected.includes("{count}"));
+      assert.ok(msg.screen.pageOf.includes("{page}"));
+      assert.ok(msg.compare.builderTitle.length > 0);
+      assert.ok(msg.compare.stockSlotLabel.includes("{index}"));
+      assert.ok(msg.compare.leadsCount.includes("{won}"));
+      assert.ok(msg.screen.builderTitle.length > 0);
+      assert.ok(msg.screen.compareSelected.includes("{count}"));
+      assert.ok(msg.screen.pageOf.includes("{page}"));
+      assert.ok(msg.home.viewAllComparisons.length > 0);
 
       const summary = renderHealthSummary(sample, loc.slug);
       assert.ok(summary.includes("RGTI"));

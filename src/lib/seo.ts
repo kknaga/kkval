@@ -35,6 +35,9 @@ export function buildAbsoluteLocaleAlternates(
   };
 }
 
+export const MAX_COMPARE_TICKERS = 4;
+const COMPARE_TICKER_RE = /^[A-Za-z0-9.-]{1,8}$/;
+
 export function canonicalizeComparePair(
   tickerA: string,
   tickerB: string,
@@ -45,6 +48,27 @@ export function canonicalizeComparePair(
     return { a: cleanA, b: cleanB, slug: `${cleanA}-vs-${cleanB}` };
   }
   return { a: cleanB, b: cleanA, slug: `${cleanB}-vs-${cleanA}` };
+}
+
+export function canonicalizeCompareTickers(
+  rawTickers: string[],
+): { tickers: string[]; slug: string } | null {
+  const cleaned: string[] = [];
+  for (const raw of rawTickers) {
+    const clean = raw.trim().toUpperCase();
+    if (!clean) continue;
+    if (!COMPARE_TICKER_RE.test(clean)) return null;
+    cleaned.push(clean);
+  }
+  const unique = Array.from(new Set(cleaned));
+  if (unique.length < 2 || unique.length > MAX_COMPARE_TICKERS) {
+    return null;
+  }
+  unique.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  return {
+    tickers: unique,
+    slug: unique.join("-vs-"),
+  };
 }
 
 export function parseCompareSlug(
@@ -58,6 +82,20 @@ export function parseCompareSlug(
   const rawB = match[2].toUpperCase();
   if (rawA === rawB) return null;
   return { rawA, rawB };
+}
+
+export function parseCompareTickers(pairSlug: string): string[] | null {
+  const trimmed = pairSlug.trim();
+  if (!trimmed) return null;
+  const parts = trimmed.split(/-vs-/i);
+  if (parts.length < 2 || parts.length > MAX_COMPARE_TICKERS) return null;
+  const upper: string[] = [];
+  for (const part of parts) {
+    if (!COMPARE_TICKER_RE.test(part)) return null;
+    upper.push(part.toUpperCase());
+  }
+  if (new Set(upper).size !== upper.length) return null;
+  return upper;
 }
 
 export function serializeJsonLd(data: unknown): string {

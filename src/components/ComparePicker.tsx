@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { localizePath } from "@/lib/i18n/locales";
 import { canonicalizeComparePair } from "@/lib/seo";
+import { TickerAutocompleteInput } from "@/components/TickerAutocompleteInput";
 
 interface ComparePickerProps {
   baseTicker: string;
@@ -23,12 +24,16 @@ export function ComparePicker({
   const router = useRouter();
   const [other, setOther] = useState("");
 
-  function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const clean = other.trim().toUpperCase();
+  function navigateToCompare(targetTicker: string) {
+    const clean = targetTicker.trim().toUpperCase();
     if (!clean || clean === baseTicker.toUpperCase()) return;
     const { slug } = canonicalizeComparePair(baseTicker, clean);
     router.push(localizePath(`/compare/${slug}`, locale));
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    navigateToCompare(other);
   }
 
   return (
@@ -40,17 +45,17 @@ export function ComparePicker({
         {label}:
       </span>
       <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
-        <input
-          type="text"
-          value={other}
-          onChange={(e) => setOther(e.target.value)}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          className="h-11 min-w-0 flex-1 rounded-md border border-rule bg-page px-3 font-mono text-base uppercase text-ink placeholder:font-sans placeholder:normal-case placeholder:text-muted/80 focus:border-bull focus:outline-none sm:h-8 sm:w-32 sm:flex-none sm:px-2.5 sm:text-xs"
-        />
+        <div className="min-w-0 flex-1 sm:w-44 sm:flex-none">
+          <TickerAutocompleteInput
+            value={other}
+            onChange={setOther}
+            onSelectTicker={(ticker) => navigateToCompare(ticker)}
+            placeholder={placeholder}
+            ariaLabel={placeholder}
+            excludeTickers={[baseTicker]}
+            compact
+          />
+        </div>
         <button
           type="submit"
           className="h-11 shrink-0 cursor-pointer rounded-md bg-board px-4 font-mono text-xs font-semibold tracking-wider uppercase text-board-ink transition-colors hover:bg-bull sm:h-8 sm:px-3 sm:text-[11px]"

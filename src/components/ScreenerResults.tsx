@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowDownUp,
   ChevronDown,
+  GitCompareArrows,
   LayoutGrid,
   Search,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ import {
 import { formatMessage } from "@/lib/i18n/format-message";
 import type { Messages } from "@/lib/i18n/messages/types";
 import type { ScreenerSlug } from "@/lib/queries/companies";
+import { canonicalizeCompareTickers, MAX_COMPARE_TICKERS } from "@/lib/seo";
 
 export interface ScreenerRowItem {
   cik: string;
@@ -125,8 +127,24 @@ export function ScreenerResults({
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [mobileView, setMobileView] = useState<"cards" | "table">("cards");
   const [showAllMobile, setShowAllMobile] = useState(false);
+  const [selectedTickers, setSelectedTickers] = useState<string[]>([]);
 
   const filterDialogRef = useRef<HTMLDialogElement>(null);
+
+  function toggleTickerSelection(ticker: string) {
+    const upper = ticker.toUpperCase();
+    setSelectedTickers((prev) => {
+      if (prev.includes(upper)) return prev.filter((t) => t !== upper);
+      if (prev.length >= MAX_COMPARE_TICKERS) return prev;
+      return [...prev, upper];
+    });
+  }
+
+  const compareHref = useMemo(() => {
+    const canonical = canonicalizeCompareTickers(selectedTickers);
+    if (!canonical) return null;
+    return localizePath(`/compare/${canonical.slug}`, locale);
+  }, [selectedTickers, locale]);
 
   const availableVerdicts = useMemo(() => {
     const present = new Set(rows.map((r) => r.verdict));
@@ -544,6 +562,61 @@ export function ScreenerResults({
         </div>
       </div>
 
+      {/* Compare Selected Bar */}
+      {selectedTickers.length > 0 && (
+        <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-md border border-bull-border bg-bull-bg/95 px-4 py-2.5 shadow-md backdrop-blur-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <GitCompareArrows
+              className="h-4 w-4 text-bull"
+              aria-hidden="true"
+            />
+            {selectedTickers.map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => toggleTickerSelection(t)}
+                className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded border border-bull-border bg-surface px-2 py-0.5 font-mono text-xs font-bold text-bull"
+              >
+                <span>{t}</span>
+                <X className="h-3 w-3" aria-hidden="true" />
+              </button>
+            ))}
+            {selectedTickers.length < 2 && (
+              <span className="text-xs text-muted">
+                {screenMsg.compareHint}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedTickers([])}
+              className="cursor-pointer font-mono text-xs font-medium text-muted hover:text-ink"
+            >
+              {screenMsg.clearSelection}
+            </button>
+            {compareHref ? (
+              <Link
+                href={compareHref}
+                className="inline-flex min-h-9 items-center rounded-md bg-board px-3.5 font-mono text-xs font-semibold tracking-wider uppercase text-board-ink hover:bg-bull"
+              >
+                {formatMessage(screenMsg.compareSelected, {
+                  count: selectedTickers.length,
+                })}{" "}
+                →
+              </Link>
+            ) : (
+              <span className="inline-flex min-h-9 items-center rounded-md border border-rule bg-surface px-3.5 font-mono text-xs font-semibold text-muted opacity-70">
+                {formatMessage(screenMsg.compareSelected, {
+                  count: selectedTickers.length,
+                })}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Empty Filter Match State */}
       {filtered.length === 0 ? (
         <div className="rounded-md border border-rule bg-surface p-8 text-center">
@@ -566,21 +639,38 @@ export function ScreenerResults({
                   const primaryMetrics = getPrimaryMetrics(r);
                   const displayName = cleanCompanyName(r.name) || r.name;
                   const verdictMeta = VERDICT_BADGE_META[r.verdict];
+                  const isSelected = selectedTickers.includes(r.ticker);
+                  const selectionDisabled =
+                    !isSelected &&
+                    selectedTickers.length >= MAX_COMPARE_TICKERS;
                   return (
                     <article
                       key={r.cik}
                       className="rounded-md border border-rule bg-surface p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1">
-                          <Link
-                            href={localizePath(`/stock/${r.ticker}`, locale)}
-                            className="inline-flex min-h-8 items-center font-mono text-base font-bold text-bull hover:underline"
-                          >
-                            {r.ticker}
-                          </Link>
-                          <div className="truncate text-sm text-ink">
-                            {displayName}
+                        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            disabled={selectionDisabled}
+                            onChange={() => toggleTickerSelection(r.ticker)}
+                            aria-label={formatMessage(
+                              screenMsg.selectForCompare,
+                              { ticker: r.ticker },
+                            )}
+                            className="mt-1.5 h-5 w-5 shrink-0 rounded border-rule accent-bull disabled:opacity-40"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={localizePath(`/stock/${r.ticker}`, locale)}
+                              className="inline-flex min-h-8 items-center font-mono text-base font-bold text-bull hover:underline"
+                            >
+                              {r.ticker}
+                            </Link>
+                            <div className="truncate text-sm text-ink">
+                              {displayName}
+                            </div>
                           </div>
                         </div>
                         <span
@@ -775,6 +865,9 @@ export function ScreenerResults({
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-brass-line/40 bg-board font-mono text-[11px] tracking-wider uppercase text-board-ink">
+                  <th className="w-10 px-3 py-3.5 text-center">
+                    <span className="sr-only">{screenMsg.compareHint}</span>
+                  </th>
                   <th className="px-5 py-3.5 font-semibold">
                     {screenMsg.colTicker}
                   </th>
@@ -837,11 +930,28 @@ export function ScreenerResults({
               <tbody className="divide-y divide-rule">
                 {filtered.map((r) => {
                   const verdictMeta = VERDICT_BADGE_META[r.verdict];
+                  const isSelected = selectedTickers.includes(r.ticker);
+                  const selectionDisabled =
+                    !isSelected &&
+                    selectedTickers.length >= MAX_COMPARE_TICKERS;
                   return (
                     <tr
                       key={r.cik}
                       className="transition-colors hover:bg-subtle/45"
                     >
+                      <td className="px-3 py-3.5 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          disabled={selectionDisabled}
+                          onChange={() => toggleTickerSelection(r.ticker)}
+                          aria-label={formatMessage(
+                            screenMsg.selectForCompare,
+                            { ticker: r.ticker },
+                          )}
+                          className="h-4 w-4 cursor-pointer rounded border-rule accent-bull disabled:cursor-not-allowed disabled:opacity-40"
+                        />
+                      </td>
                       <td className="px-5 py-3.5 font-mono font-bold">
                         <Link
                           href={localizePath(`/stock/${r.ticker}`, locale)}

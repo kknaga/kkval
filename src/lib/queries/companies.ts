@@ -22,22 +22,12 @@ import {
   type RecentFilingRow,
 } from "@/db/schema";
 
-export type ScreenerSlug =
-  | "small-caps-under-12-months-cash"
-  | "highest-share-dilution-small-caps"
-  | "cash-rich-debt-free-small-caps"
-  | "recent-insider-buying-small-caps"
-  | "positive-free-cash-flow-small-caps"
-  | "foreign-adrs-financial-health";
+import {
+  SCREENER_SLUGS,
+  type ScreenerSlug,
+} from "@/lib/screener";
 
-export const SCREENER_SLUGS: readonly ScreenerSlug[] = [
-  "small-caps-under-12-months-cash",
-  "highest-share-dilution-small-caps",
-  "cash-rich-debt-free-small-caps",
-  "recent-insider-buying-small-caps",
-  "positive-free-cash-flow-small-caps",
-  "foreign-adrs-financial-health",
-] as const;
+export { SCREENER_SLUGS, type ScreenerSlug };
 
 export interface CompanyWithSnapshot {
   company: CompanyRow;

@@ -501,10 +501,16 @@ export default async function HomePage({
 
         {/* Head-to-Head Matchup Tickets */}
         <section className="space-y-4">
-          <div className="kk-double-rule-bottom pb-2.5">
+          <div className="kk-double-rule-bottom flex flex-wrap items-baseline justify-between gap-3 pb-2.5">
             <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">
               {msg.home.compareHeading}
             </h2>
+            <Link
+              href={localizePath("/compare", locale)}
+              className="inline-flex min-h-10 items-center font-mono text-xs font-semibold tracking-wider uppercase text-bull hover:underline sm:min-h-0"
+            >
+              {msg.home.viewAllComparisons} →
+            </Link>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             {DEFAULT_COMPARE_PAIRS.map(([a, b]) => {

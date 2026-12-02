@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { normalizeLocaleSlug } from "@/lib/i18n/locales";
+import { localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { formatMessage, getMessages } from "@/lib/i18n/messages";
 import {
   getScreenerResults,
@@ -83,16 +84,24 @@ export default async function ScreenerPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:space-y-10 sm:px-8 sm:py-12">
-      <header className="kk-double-rule-bottom space-y-2 pb-5 sm:pb-6">
-        <div className="font-mono text-xs font-semibold tracking-wider uppercase text-brass">
-          {formatMessage(msg.screen.companiesCount, { count: rows.length })}
+      <header className="kk-double-rule-bottom flex flex-col justify-between gap-4 pb-5 sm:flex-row sm:items-end sm:pb-6">
+        <div className="space-y-2">
+          <div className="font-mono text-xs font-semibold tracking-wider uppercase text-brass">
+            {formatMessage(msg.screen.companiesCount, { count: rows.length })}
+          </div>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            {card.title}
+          </h1>
+          <p className="max-w-2xl text-sm text-muted sm:text-base">
+            {card.description}
+          </p>
         </div>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-          {card.title}
-        </h1>
-        <p className="max-w-2xl text-sm text-muted sm:text-base">
-          {card.description}
-        </p>
+        <Link
+          href={`${localizePath("/screen", locale)}?preset=${slug}`}
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-md border border-bull-border bg-bull-bg px-4 py-2 font-mono text-xs font-semibold text-bull transition-colors hover:underline"
+        >
+          {msg.screen.customizeInScreener} →
+        </Link>
       </header>
 
       <AdSlot variant="leaderboard" />
