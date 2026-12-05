@@ -356,6 +356,7 @@ export const jaMessages: Messages = {
     methodology: "計算方法",
     privacy: "プライバシー",
     terms: "利用規約",
+    contact: "お問い合わせ",
     disclaimer:
       "数値や推定値は情報提供のみを目的としており、投資・税務・法務の助言ではありません。最終的な投資判断はご自身の確認のもとで行ってください。",
   },

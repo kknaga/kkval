@@ -366,6 +366,7 @@ export const enMessages: Messages = {
     methodology: "How It Works",
     privacy: "Privacy Policy",
     terms: "Terms of Service",
+    contact: "Contact",
     disclaimer:
       "Figures and estimates are provided for informational purposes only and do not constitute investment, tax, or legal advice. Always do your own due diligence before making financial decisions.",
   },

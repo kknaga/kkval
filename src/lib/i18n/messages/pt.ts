@@ -360,6 +360,7 @@ export const ptMessages: Messages = {
     methodology: "Como Funciona",
     privacy: "Privacidade",
     terms: "Termos",
+    contact: "Contato",
     disclaimer:
       "Os números e estimativas são fornecidos apenas para fins informativos e não constituem recomendação de investimento, fiscal ou jurídica. Faça sempre sua própria análise antes de investir.",
   },

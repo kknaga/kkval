@@ -357,6 +357,7 @@ export const koMessages: Messages = {
     methodology: "계산 방식",
     privacy: "개인정보처리방침",
     terms: "이용약관",
+    contact: "문의",
     disclaimer:
       "모든 수치와 추정치는 정보 제공 목적으로만 제공되며 투자, 세무 또는 법률 조언이 아닙니다. 투자 결정 전 반드시 자체 검증을 수행하시기 바랍니다.",
   },

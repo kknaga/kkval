@@ -224,6 +224,12 @@ export default async function LocaleLayout({
                 >
                   {messages.footer.terms}
                 </Link>
+                <a
+                  href="mailto:contact@kkval.com"
+                  className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+                >
+                  {messages.footer.contact}
+                </a>
               </nav>
             </div>
             <p className="text-xs leading-relaxed text-muted">

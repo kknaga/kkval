@@ -300,6 +300,7 @@ export interface Messages {
     methodology: string;
     privacy: string;
     terms: string;
+    contact: string;
     disclaimer: string;
   };
 }
