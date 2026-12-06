@@ -87,3 +87,5 @@ pm2 save
 
 log "Deployment complete. App listening on http://localhost:${PORT:-3001}."
 log "Run initial ingestion with: npm run ingest:sample (fast) or npm run ingest:bulk (all US tickers)."
+
+cloudflare-purge-cache kkval.com "http://127.0.0.1:${PORT:-3001}/"
