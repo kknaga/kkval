@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_LOCALE, normalizeLocaleSlug } from "@/lib/i18n/locales";
+import { DEFAULT_LOCALE, localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 
 const RESERVED_TOP_SEGMENTS = new Set([
   "stock",
@@ -16,7 +16,7 @@ const RESERVED_TOP_SEGMENTS = new Set([
   "manifest.webmanifest",
 ]);
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const segments = pathname.split("/");
   const firstSegment = segments[1] ?? "";
@@ -36,6 +36,19 @@ export function proxy(request: NextRequest) {
     const targetPath = rest ? `/${matchedLocale}/${rest}` : `/${matchedLocale}`;
     const url = new URL(`${targetPath}${search}`, request.url);
     return NextResponse.redirect(url, 308);
+  }
+
+  const routeIndex = matchedLocale ? 2 : 1;
+  if (segments[routeIndex] === "valuations" && segments.length === routeIndex + 2) {
+    const { findLegacyValuationTicker } = await import("@/lib/legacy-valuation");
+    const ticker = await findLegacyValuationTicker(segments[routeIndex + 1]);
+    if (ticker) {
+      const destination = localizePath(
+        `/stock/${encodeURIComponent(ticker)}`,
+        matchedLocale ?? DEFAULT_LOCALE,
+      );
+      return NextResponse.redirect(new URL(`${destination}${search}`, request.url), 301);
+    }
   }
 
   // Bare uppercase ticker shortcut (/AAPL -> /stock/AAPL) without colliding with lowercase locale slugs (/ko, /de, /es, /pt)
@@ -62,6 +75,8 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/valuations/:slug",
+    "/:locale(en|es|ko|pt|ja|zh-tw|de)/valuations/:slug",
     "/((?!api|_next/static|_next/image|favicon.ico|sitemap|opengraph-image|twitter-image|.*\\..*).*)",
   ],
 };
