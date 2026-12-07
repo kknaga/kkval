@@ -412,14 +412,25 @@ export default async function StockPage({ params }: PageProps) {
               placeholder={msg.company.comparePlaceholder}
               buttonLabel={msg.company.compareGo}
             />
-            <a
-              href={`${KKSTAKE_URL}/company/${company.ticker}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center justify-center rounded-md border border-bull-border bg-bull-bg px-4 py-2 font-mono text-xs font-semibold text-bull transition-colors hover:underline sm:min-h-0"
-            >
-              {company.ticker} {msg.company.insidersTitle} on kkstake.com →
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href={localizePath(`/calculator?ticker=${company.ticker}`, locale)}
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-brass-line/60 bg-subtle px-4 py-2 font-mono text-xs font-semibold text-ink transition-colors hover:border-bull hover:text-bull sm:min-h-0 sm:flex-initial"
+              >
+                {formatMessage(msg.company.valueInCalculator, {
+                  ticker: company.ticker,
+                })}{" "}
+                →
+              </Link>
+              <a
+                href={`${KKSTAKE_URL}/company/${company.ticker}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-md border border-bull-border bg-bull-bg px-4 py-2 font-mono text-xs font-semibold text-bull transition-colors hover:underline sm:min-h-0 sm:flex-initial"
+              >
+                {company.ticker} {msg.company.insidersTitle} on kkstake.com →
+              </a>
+            </div>
           </div>
         </div>
       </header>

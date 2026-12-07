@@ -4,6 +4,7 @@ import { DEFAULT_LOCALE, localizePath, normalizeLocaleSlug } from "@/lib/i18n/lo
 const RESERVED_TOP_SEGMENTS = new Set([
   "stock",
   "compare",
+  "calculator",
   "screen",
   "methodology",
   "privacy",

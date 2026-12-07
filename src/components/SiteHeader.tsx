@@ -53,6 +53,7 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
   const isHome = pathnameWithoutLocale === "/";
   const isScreen = pathnameWithoutLocale.startsWith("/screen");
   const isCompare = pathnameWithoutLocale.startsWith("/compare");
+  const isCalculator = pathnameWithoutLocale.startsWith("/calculator");
   const isMethodology = pathnameWithoutLocale.startsWith("/methodology");
 
   const desktopLinkClass = (active: boolean) =>
@@ -112,6 +113,13 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
                 className={desktopLinkClass(isCompare)}
               >
                 {nav.compare}
+              </Link>
+              <Link
+                href={localizePath("/calculator", locale)}
+                aria-current={isCalculator ? "page" : undefined}
+                className={desktopLinkClass(isCalculator)}
+              >
+                {nav.calculator}
               </Link>
               <Link
                 href={localizePath("/methodology", locale)}
@@ -313,6 +321,14 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
                 className={drawerLinkClass(isCompare)}
               >
                 {nav.compare}
+              </Link>
+              <Link
+                href={localizePath("/calculator", locale)}
+                aria-current={isCalculator ? "page" : undefined}
+                onClick={closeMenu}
+                className={drawerLinkClass(isCalculator)}
+              >
+                {nav.calculator}
               </Link>
               <Link
                 href={localizePath("/methodology", locale)}

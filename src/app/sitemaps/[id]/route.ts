@@ -113,6 +113,7 @@ export async function GET(
     entries.push(
       ...expandLocaleEntries("/", "daily", 1.0),
       ...expandLocaleEntries("/screen", "daily", 0.9),
+      ...expandLocaleEntries("/calculator", "weekly", 0.9),
       ...expandLocaleEntries("/compare", "weekly", 0.7),
       ...expandLocaleEntries("/methodology", "monthly", 0.6),
       {

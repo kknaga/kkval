@@ -165,6 +165,12 @@ export default async function HomePage({
                   {t.ticker}
                 </Link>
               ))}
+              <Link
+                href={localizePath("/calculator", locale)}
+                className="inline-flex min-h-9 items-center rounded border border-bull-border bg-bull-bg px-3 py-1 font-mono text-xs font-semibold tracking-wide text-bull transition-colors hover:underline"
+              >
+                {msg.nav.calculator} →
+              </Link>
             </div>
           </div>
 
@@ -209,6 +215,42 @@ export default async function HomePage({
         </section>
 
         <AdSlot variant="leaderboard" />
+
+        {/* Interactive Valuation Calculator Callout */}
+        <section className="overflow-hidden rounded-md border border-rule bg-surface shadow-xs">
+          <div className="flex flex-col justify-between gap-5 p-5 sm:p-7 lg:flex-row lg:items-center">
+            <div className="max-w-2xl space-y-2">
+              <div className="font-mono text-[11px] font-semibold tracking-[0.14em] uppercase text-brass">
+                {msg.home.calculatorEyebrow}
+              </div>
+              <h2 className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                {msg.home.calculatorHeading}
+              </h2>
+              <p className="text-sm leading-relaxed text-muted">
+                {msg.home.calculatorSub}
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {(["AAPL", "MSFT", "NVDA", "LLY", "RGTI"] as const).map(
+                  (sym) => (
+                    <Link
+                      key={sym}
+                      href={localizePath(`/calculator?ticker=${sym}`, locale)}
+                      className="inline-flex min-h-9 items-center rounded border border-rule bg-page px-2.5 py-1 font-mono text-xs font-semibold text-ink transition-colors hover:border-bull hover:text-bull"
+                    >
+                      {sym}
+                    </Link>
+                  ),
+                )}
+              </div>
+            </div>
+            <Link
+              href={localizePath("/calculator", locale)}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md bg-bull px-5 py-3 font-mono text-xs font-bold tracking-wider uppercase text-white transition-opacity hover:opacity-90"
+            >
+              {msg.home.calculatorCta} →
+            </Link>
+          </div>
+        </section>
 
         {/* Two-Column Physical Quote Boards: Watchlist + Insider Buys */}
         <div className="grid gap-6 lg:grid-cols-2">

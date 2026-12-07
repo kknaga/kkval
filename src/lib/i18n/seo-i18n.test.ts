@@ -135,6 +135,15 @@ describe("i18n and SEO routing helpers", () => {
       assert.ok(msg.screen.compareSelected.includes("{count}"));
       assert.ok(msg.screen.pageOf.includes("{page}"));
       assert.ok(msg.home.viewAllComparisons.length > 0);
+      assert.ok(msg.nav.calculator.length > 0);
+      assert.ok(msg.meta.calculatorTitle.length > 0);
+      assert.ok(msg.meta.calculatorDescription.length > 0);
+      assert.ok(msg.home.calculatorCta.length > 0);
+      assert.ok(msg.company.valueInCalculator.includes("{ticker}"));
+      assert.ok(msg.calculator.heading.length > 0);
+      assert.ok(msg.calculator.loadedBanner.includes("{ticker}"));
+      assert.ok(msg.calculator.viewFullStockReport.includes("{ticker}"));
+      assert.ok(msg.calculator.insiderSummary90d.includes("{buys}"));
 
       const summary = renderHealthSummary(sample, loc.slug);
       assert.ok(summary.includes("RGTI"));

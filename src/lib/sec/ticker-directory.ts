@@ -2,9 +2,11 @@ import {
   fetchCompanyTickersExchange,
   type SecTickerExchangeRow,
 } from "@/lib/sec/client";
+import { isValidTickerShape } from "@/lib/sec/ticker-shape";
+
+export { isValidTickerShape };
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const VALID_TICKER_RE = /^[A-Z0-9.-]{1,10}$/;
 
 interface DirectoryCache {
   rows: SecTickerExchangeRow[];
@@ -58,10 +60,6 @@ async function loadDirectory(): Promise<DirectoryCache | null> {
   })();
 
   return state.inFlight;
-}
-
-export function isValidTickerShape(rawTicker: string): boolean {
-  return VALID_TICKER_RE.test(rawTicker.trim().toUpperCase());
 }
 
 export async function lookupSecTicker(

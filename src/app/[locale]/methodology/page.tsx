@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { normalizeLocaleSlug } from "@/lib/i18n/locales";
+import { localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
 import { buildAbsoluteLocaleAlternates, buildSocialMetadata } from "@/lib/seo";
 
@@ -125,6 +126,66 @@ export default async function MethodologyPage({
             financial institutions, and blank-check entities carry deposits and
             capital structures where standard operating cash-runway and
             debt-to-cash ratios do not apply.
+          </li>
+        </ul>
+      </section>
+
+      <section
+        id="valuation-model"
+        className="space-y-3 rounded-md border border-rule bg-surface p-5 sm:p-6"
+      >
+        <h2 className="font-display text-xl font-bold text-ink">
+          5. Stock Valuation Model (2-Stage FCF DCF)
+        </h2>
+        <p className="text-muted">
+          The interactive{" "}
+          <Link
+            href={localizePath("/calculator", locale)}
+            className="font-semibold text-bull hover:underline"
+          >
+            kkval Valuation Calculator
+          </Link>{" "}
+          uses a transparent two-stage Discounted Cash Flow (DCF) model anchored
+          to each company&apos;s trailing 12-month filings and balance sheet:
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5 text-muted">
+          <li>
+            <strong className="text-ink">Stage 1 — Projected Free Cash Flow:</strong>{" "}
+            For each year <code>t = 1..N</code> (5 or 10 years), revenue grows
+            at rate <code>g</code> and converts to Free Cash Flow at your target
+            margin <code>m</code>:{" "}
+            <code>FCF_t = Revenue_0 * (1 + g)^t * m</code>, discounted at{" "}
+            <code>PV_t = FCF_t / (1 + r)^t</code> where <code>r</code> is your
+            discount rate (WACC).
+          </li>
+          <li>
+            <strong className="text-ink">Stage 2 — Gordon Growth Terminal Value:</strong>{" "}
+            Beyond year <code>N</code>, cash flows are assumed to grow at
+            perpetual rate <code>g_term</code> (requiring{" "}
+            <code>r &gt; g_term</code>):{" "}
+            <code>TV = FCF_N * (1 + g_term) / (r - g_term)</code>, discounted
+            back as <code>PV(TV) = TV / (1 + r)^N</code>.
+          </li>
+          <li>
+            <strong className="text-ink">Enterprise-to-Equity Bridge:</strong>{" "}
+            <code>Enterprise Value = Sum(PV_t) + PV(TV)</code>. Adding net cash
+            yields{" "}
+            <code>Equity Value = Enterprise Value + Cash &amp; ST Inv - Total Debt</code>,
+            divided by diluted shares outstanding to get{" "}
+            <code>Intrinsic Value / Share</code>.
+          </li>
+          <li>
+            <strong className="text-ink">Price Comparison &amp; Health Pairings:</strong>{" "}
+            When an optional current share price <code>P</code> is entered,{" "}
+            <code>Implied Upside = (Intrinsic - P) / P</code> and{" "}
+            <code>Margin of Safety = (Intrinsic - P) / Intrinsic</code>. Every
+            valuation updates live alongside kkval&apos;s cash runway, 1-year
+            dilution, debt-to-liquidity, and 90-day insider conviction checks.
+          </li>
+          <li>
+            <strong className="text-ink">Sector Caveats:</strong> Like cash
+            runway, standard revenue-margin DCF does not fit deposit-taking
+            banks, financial institutions, or pre-deal SPACs cleanly.
           </li>
         </ul>
       </section>

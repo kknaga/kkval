@@ -5,6 +5,7 @@ import type {
   HealthWarning,
   MarginTrend,
 } from "@/db/schema";
+import { evaluateHealthMetrics } from "@/lib/health/evaluate";
 import type {
   DetectedSplitEvent,
   NormalizedPeriod,
@@ -281,24 +282,6 @@ export function computeHealthSnapshot(
     }
   }
 
-  // Cash runway & quarterly burn
-  let isCashFlowPositive: boolean | null = null;
-  let cashRunwayMonths: number | null = null;
-  let quarterlyBurnNative: number | null = null;
-
-  if (entityClass !== "spac" && entityClass !== "financial" && ocfTtmNative !== null) {
-    if (ocfTtmNative >= 0) {
-      isCashFlowPositive = true;
-      quarterlyBurnNative = 0;
-    } else {
-      isCashFlowPositive = false;
-      quarterlyBurnNative = Math.abs(ocfTtmNative) / 4;
-      if (latestLiquidityNative !== null && quarterlyBurnNative > 0) {
-        cashRunwayMonths = (latestLiquidityNative / (Math.abs(ocfTtmNative) / 12));
-      }
-    }
-  }
-
   // Share dilution
   const possibleReverseSplit =
     detectReverseSplit(allCombined) ||
@@ -318,136 +301,33 @@ export function computeHealthSnapshot(
     }
   }
 
-  const debtToCashRatio =
-    entityClass !== "financial" &&
-    latestDebtNative !== null &&
-    latestLiquidityNative !== null &&
-    latestLiquidityNative > 0
-      ? latestDebtNative / latestLiquidityNative
-      : null;
+  const {
+    isCashFlowPositive,
+    cashRunwayMonths,
+    quarterlyBurnNative,
+    debtToCashRatio,
+    netCashUsd,
+    warnings,
+    verdict,
+  } = evaluateHealthMetrics({
+    entityClass,
+    totalLiquidityNative: latestLiquidityNative,
+    latestDebtNative,
+    ocfTtmNative,
+    fxRatePerUsd: input.fxRatePerUsd,
+    shareDilution1yPct,
+    possibleReverseSplit,
+    offeringFilings12m: input.offeringFilings12m,
+    marginTrend,
+    insiderBuyCount90d: input.insiderBuyCount90d,
+    insiderSellCount90d: input.insiderSellCount90d,
+    insiderNetBuy90dUsd: input.insiderNetBuy90dUsd,
+  });
 
   const totalLiquidityUsd = toUsd(latestLiquidityNative, input.fxRatePerUsd);
   const quarterlyBurnUsd = toUsd(quarterlyBurnNative, input.fxRatePerUsd);
   const fcfTtmUsd = toUsd(fcfTtmNative, input.fxRatePerUsd);
   const revenueTtmUsd = toUsd(revenueTtmNative, input.fxRatePerUsd);
-  const latestDebtUsd = toUsd(latestDebtNative, input.fxRatePerUsd);
-  const netCashUsd =
-    totalLiquidityUsd !== null
-      ? totalLiquidityUsd - (latestDebtUsd ?? 0)
-      : null;
-
-  // Warnings & Verdict
-  const warnings: HealthWarning[] = [];
-
-  if (entityClass === "spac") {
-    warnings.push({ code: "sector_excluded_spac", severity: "info" });
-  } else if (entityClass === "financial") {
-    warnings.push({ code: "sector_excluded_financial", severity: "info" });
-  } else {
-    if (cashRunwayMonths !== null) {
-      if (cashRunwayMonths < 6) {
-        warnings.push({
-          code: "runway_critical",
-          severity: "critical",
-          params: { months: Math.round(cashRunwayMonths * 10) / 10 },
-        });
-      } else if (cashRunwayMonths < 12) {
-        warnings.push({
-          code: "runway_short",
-          severity: "warn",
-          params: { months: Math.round(cashRunwayMonths * 10) / 10 },
-        });
-      } else if (cashRunwayMonths < 24) {
-        warnings.push({
-          code: "runway_watch",
-          severity: "info",
-          params: { months: Math.round(cashRunwayMonths * 10) / 10 },
-        });
-      }
-    } else if (isCashFlowPositive) {
-      warnings.push({ code: "cash_flow_positive", severity: "good" });
-    }
-  }
-
-  if (possibleReverseSplit) {
-    warnings.push({ code: "possible_reverse_split", severity: "warn" });
-  } else if (shareDilution1yPct !== null) {
-    if (shareDilution1yPct >= 25) {
-      warnings.push({
-        code: "heavy_dilution",
-        severity: "critical",
-        params: { pct: Math.round(shareDilution1yPct * 10) / 10 },
-      });
-    } else if (shareDilution1yPct >= 10) {
-      warnings.push({
-        code: "moderate_dilution",
-        severity: "warn",
-        params: { pct: Math.round(shareDilution1yPct * 10) / 10 },
-      });
-    }
-  }
-
-  if (input.offeringFilings12m > 0) {
-    warnings.push({
-      code: "offering_filings_active",
-      severity: input.offeringFilings12m >= 2 ? "warn" : "info",
-      params: { count: input.offeringFilings12m },
-    });
-  }
-
-  if (debtToCashRatio !== null && debtToCashRatio >= 2) {
-    warnings.push({
-      code: "high_debt_to_cash",
-      severity: "warn",
-      params: { ratio: Math.round(debtToCashRatio * 10) / 10 },
-    });
-  } else if (netCashUsd !== null && netCashUsd > 0 && isCashFlowPositive) {
-    warnings.push({ code: "net_cash_surplus", severity: "good" });
-  }
-
-  if (marginTrend === "compressing") {
-    warnings.push({ code: "margin_compressing", severity: "warn" });
-  }
-
-  if (input.insiderBuyCount90d >= 2 && (input.insiderNetBuy90dUsd ?? 0) > 50_000) {
-    warnings.push({
-      code: "insider_buying_cluster",
-      severity: "good",
-      params: { count: input.insiderBuyCount90d },
-    });
-  } else if (
-    input.insiderSellCount90d >= 4 &&
-    (input.insiderNetBuy90dUsd ?? 0) < -1_000_000
-  ) {
-    warnings.push({
-      code: "insider_heavy_selling",
-      severity: "info",
-      params: { count: input.insiderSellCount90d },
-    });
-  }
-
-  let verdict: HealthVerdict = "healthy";
-  if (entityClass === "spac") {
-    verdict = "excluded";
-  } else if (
-    (cashRunwayMonths !== null && cashRunwayMonths < 6) ||
-    ((cashRunwayMonths !== null && cashRunwayMonths < 12) &&
-      (shareDilution1yPct ?? 0) >= 25)
-  ) {
-    verdict = "critical";
-  } else if (
-    (cashRunwayMonths !== null && cashRunwayMonths < 12) ||
-    (!possibleReverseSplit && (shareDilution1yPct ?? 0) >= 25) ||
-    possibleReverseSplit
-  ) {
-    verdict = "high_risk";
-  } else if (
-    (cashRunwayMonths !== null && cashRunwayMonths < 24) ||
-    (!possibleReverseSplit && (shareDilution1yPct ?? 0) >= 10) ||
-    (debtToCashRatio !== null && debtToCashRatio >= 2.5)
-  ) {
-    verdict = "watch";
-  }
 
   // Indexability gate: exclude SPACs and thin shells lacking >=2 periods & core metrics
   const distinctPeriods = input.annual.length + input.quarterly.length;

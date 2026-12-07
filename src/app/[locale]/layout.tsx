@@ -199,6 +199,12 @@ export default async function LocaleLayout({
                   {messages.nav.compare}
                 </Link>
                 <Link
+                  href={localizePath("/calculator", locale)}
+                  className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+                >
+                  {messages.nav.calculator}
+                </Link>
+                <Link
                   href={localizePath("/methodology", locale)}
                   className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
                 >
