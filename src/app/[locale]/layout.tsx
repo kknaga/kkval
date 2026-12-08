@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/PwaRegister";
+import { FeedbackWidget } from "@/components/FeedbackWidget";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAdSenseClient } from "@/lib/adsense";
 import {
@@ -243,6 +244,7 @@ export default async function LocaleLayout({
             </p>
           </div>
         </footer>
+        <FeedbackWidget site="kkval" locale={locale} />
       </body>
     </html>
   );
