@@ -242,7 +242,7 @@ export function ProvenanceTable({
                           {primaryProv.form} ↗
                         </a>
                       ) : (
-                        "—"
+                        "--"
                       )}
                     </td>
                   </tr>

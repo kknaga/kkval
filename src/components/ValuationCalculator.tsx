@@ -73,7 +73,7 @@ const VERDICT_META: Record<string, { classes: string; symbol: string }> = {
   },
   excluded: {
     classes: "border-rule bg-subtle text-muted",
-    symbol: "—",
+    symbol: "--",
   },
 };
 
@@ -119,7 +119,7 @@ function formatPerShare(
   currency: string,
   locale: string,
 ): string {
-  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  if (val === null || val === undefined || !Number.isFinite(val)) return "--";
   const { intlCode } = getLocaleMeta(locale);
   const sym = currency === "USD" ? "$" : `${currency} `;
   const sign = val < 0 ? "-" : "";
@@ -283,7 +283,7 @@ export function ValuationCalculator({
         ticker: preset.ticker,
         name: cleanCompanyName(preset.name) || preset.name,
         currency: preset.currency,
-        date: preset.latestPeriodEnd ?? "—",
+        date: preset.latestPeriodEnd ?? "--",
       });
       setStatusMessage(bannerText);
     } catch (err) {
@@ -327,7 +327,7 @@ export function ValuationCalculator({
           ticker: loadedPreset.ticker,
           name: cleanCompanyName(loadedPreset.name) || loadedPreset.name,
           currency: loadedPreset.currency,
-          date: loadedPreset.latestPeriodEnd ?? "—",
+          date: loadedPreset.latestPeriodEnd ?? "--",
         }),
       );
     }
@@ -353,7 +353,7 @@ export function ValuationCalculator({
         ? msg.company.cashFlowPositive
         : healthEval.cashRunwayMonths !== null
           ? `${healthEval.cashRunwayMonths.toFixed(1)} ${msg.company.monthsSuffix}`
-          : "—";
+          : "--";
 
   const dilutionDisplay =
     loadedPreset && healthMeta.possibleReverseSplit
@@ -394,10 +394,10 @@ export function ValuationCalculator({
 
   const trailingRevGrowthDisplay = loadedPreset
     ? formatPercent(loadedPreset.reference.trailingRevGrowthPct)
-    : "—";
+    : "--";
   const trailingMarginDisplay = loadedPreset
     ? formatPercent(loadedPreset.reference.trailingFcfMarginPct, false)
-    : "—";
+    : "--";
 
   const priceDifferenceBadge = (() => {
     if (!dcfResult.valid || dcfResult.upsidePct === null) return null;
@@ -545,7 +545,7 @@ export function ValuationCalculator({
                   ticker: loadedPreset.ticker,
                   name: cleanCompanyName(loadedPreset.name) || loadedPreset.name,
                   currency: loadedPreset.currency,
-                  date: loadedPreset.latestPeriodEnd ?? "—",
+                  date: loadedPreset.latestPeriodEnd ?? "--",
                 })
               : msg.calculator.manualBanner}
           </span>
@@ -1226,7 +1226,7 @@ export function ValuationCalculator({
                   <div className="tabular-nums relative z-10 mt-1.5 font-mono text-base leading-tight font-bold text-ink sm:text-xl">
                     {healthEval.debtToCashRatio !== null
                       ? `${healthEval.debtToCashRatio.toFixed(2)}x`
-                      : "—"}
+                      : "--"}
                   </div>
                   <div className="tabular-nums relative z-10 mt-1 font-mono text-[11px] text-muted">
                     {formatMessage(msg.company.debtBreakdown, {
@@ -1261,7 +1261,7 @@ export function ValuationCalculator({
                                 "USD",
                                 locale,
                               )}`
-                            : "—"}
+                            : "--"}
                         </span>
                         <Link
                           href={localizePath(
@@ -1400,7 +1400,7 @@ export function ValuationCalculator({
                         <th scope="row" className="py-2.5 pr-3 text-ink">
                           {msg.calculator.terminalValueRow}
                         </th>
-                        <td className="py-2.5 pr-3 text-right text-muted">—</td>
+                        <td className="py-2.5 pr-3 text-right text-muted">--</td>
                         <td className="tabular-nums py-2.5 pr-3 text-right text-ink">
                           {formatCompactCurrency(
                             dcfResult.terminalValueM * 1_000_000,

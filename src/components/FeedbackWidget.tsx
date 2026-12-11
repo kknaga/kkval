@@ -519,7 +519,7 @@ export function FeedbackWidget({
                 </div>
               ) : (
                 <p className="fb-reassurance">
-                  Anonymous by default — no account or email needed.
+                  Anonymous by default: no account or email needed.
                 </p>
               )}
             </div>

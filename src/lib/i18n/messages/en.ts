@@ -5,15 +5,15 @@ export const enMessages: Messages = {
     siteTitle: "kkval.com | Check Any Stock's Real Financial Health Before You Buy",
     siteDescription:
       "Before you put money into a stock, check how long its cash will last, whether shareholders are being diluted, how much debt it carries, and whether insiders are buying.",
-    companyTitle: "{ticker} Cash Runway, Dilution & Financial Health — {name}",
+    companyTitle: "{ticker} Cash Runway, Dilution & Financial Health | {name}",
     companyDescription:
       "Check {name} ({ticker}) before you buy or hold: cash runway, share dilution, free cash flow, debt vs. cash, insider buying, and major institutional holders.",
-    compareTitle: "{tickerA} vs {tickerB} — Which Stock Stands on Firmer Ground?",
+    compareTitle: "{tickerA} vs {tickerB} | Which Stock Stands on Firmer Ground?",
     compareDescription:
       "Side-by-side financial comparison of {tickerA} and {tickerB}: cash runway, share dilution, free cash flow, debt, and insider conviction.",
-    screenIndexTitle: "Stock Screeners — Cash Runway, Dilution & Insider Buying | kkval.com",
+    screenIndexTitle: "Stock Screeners | Cash Runway, Dilution & Insider Buying | kkval.com",
     screenIndexDescription:
-      "Find financially strong stocks — or spot cash-burn and dilution traps early — across cash runway, low debt, free cash flow, and insider buying.",
+      "Find financially strong stocks, or spot cash-burn and dilution traps early, across cash runway, low debt, free cash flow, and insider buying.",
     methodologyTitle: "How Every Number Works | kkval.com",
     calculatorTitle: "Stock Valuation Calculator (DCF) | kkval.com",
     calculatorDescription:
@@ -40,7 +40,7 @@ export const enMessages: Messages = {
     eyebrow: "Before You Buy or Hold • Know What You Own",
     headline: "Check any stock before you risk a dollar.",
     subhead:
-      "Wondering if a company is truly on solid ground — or quietly running out of cash and diluting shareholders? Look up any US stock and get the straight answer in seconds.",
+      "Wondering if a company is truly on solid ground, or quietly running out of cash and diluting shareholders? Look up any US stock and get the straight answer in seconds.",
     companiesIndexed: "US stocks ready to check",
     quickQuotesLabel: "Quick floor quotes",
     floorTapeLabel: "Trading floor tape",
@@ -57,7 +57,7 @@ export const enMessages: Messages = {
     pillar3Tag: "03 · Insider Conviction",
     pillar3Title: "Are insiders buying with their own cash?",
     pillar3Body:
-      "See when executives and directors put personal money to work — and which major institutions hold the stock.",
+      "See when executives and directors put personal money to work, and which major institutions hold the stock.",
     screenersHeading: "Find What You're Looking For",
     watchlistHeading: "Short Cash Runway Watchlist",
     watchlistSub: "Businesses burning cash with under 12 months of estimated liquidity",
@@ -69,7 +69,7 @@ export const enMessages: Messages = {
     calculatorEyebrow: "Interactive DCF Valuation",
     calculatorHeading: "Value any stock yourself in seconds.",
     calculatorSub:
-      "Load any US stock's real cash flow, debt, and share count — or enter your own numbers — then adjust growth, margin, and discount rate to see intrinsic value alongside cash runway, dilution, and insider conviction.",
+      "Load any US stock's real cash flow, debt, and share count, or enter your own numbers, then adjust growth, margin, and discount rate to see intrinsic value alongside cash runway, dilution, and insider conviction.",
     calculatorCta: "Open Valuation Calculator",
   },
   verdict: {
@@ -178,8 +178,8 @@ export const enMessages: Messages = {
     valueInCalculator: "Value {ticker} in Calculator",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — Financial Health Comparison",
-    multiHeading: "{tickers} — Financial Health Comparison",
+    heading: "{tickerA} vs {tickerB} | Financial Health Comparison",
+    multiHeading: "{tickers} | Financial Health Comparison",
     subheading:
       "See which business has stronger cash reserves, less dilution, better cash flow, and firmer insider conviction.",
     metricCol: "Metric",
@@ -215,10 +215,10 @@ export const enMessages: Messages = {
   screen: {
     indexTitle: "Curated Stock Screeners",
     indexSub:
-      "Pick the question you want answered — from cash-rich leaders to businesses facing tight runway or heavy dilution.",
+      "Pick the question you want answered, from cash-rich leaders to businesses facing tight runway or heavy dilution.",
     builderTitle: "Custom Stock Screener",
     builderSub:
-      "Filter thousands of US stocks by cash runway, dilution, free cash flow, debt, growth, and insider buying — or start from a preset.",
+      "Filter thousands of US stocks by cash runway, dilution, free cash flow, debt, growth, and insider buying, or start from a preset.",
     presetsLabel: "Starting presets",
     customPreset: "All Stocks",
     bonusPresets: {
@@ -323,7 +323,7 @@ export const enMessages: Messages = {
       "small-caps-under-12-months-cash": {
         title: "Stocks With Under 12 Months of Cash",
         description:
-          "Businesses burning cash with fewer than 12 months of estimated liquidity — know the financing risk before you buy.",
+          "Businesses burning cash with fewer than 12 months of estimated liquidity, know the financing risk before you buy.",
       },
       "highest-share-dilution-small-caps": {
         title: "Highest 1-Year Share Dilution",
@@ -385,7 +385,7 @@ export const enMessages: Messages = {
     resetDefaults: "Reset Defaults",
     popularTickers: "Quick load",
     loadedBanner: "Loaded {ticker} ({name}) • {currency} • Period ended {date}",
-    manualBanner: "Custom manual inputs — enter any company's figures or load a ticker above.",
+    manualBanner: "Custom manual inputs, enter any company's figures or load a ticker above.",
     loadErrorNotFound: "Could not find financial data for {ticker}. Check the symbol or enter numbers manually.",
     loadErrorInvalid: "Enter a valid ticker symbol (letters, numbers, dot, or hyphen).",
     sectorWarningNote:

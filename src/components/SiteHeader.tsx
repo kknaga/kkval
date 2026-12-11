@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown, Menu, Search, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { localizePath, stripLocalePrefix } from "@/lib/i18n/locales";
 import type { Messages } from "@/lib/i18n/messages";
+import type { RiskFeedMessages } from "@/lib/risk-feed/messages";
+import { useWatchlist } from "@/lib/watchlist";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { TickerSearch } from "@/components/TickerSearch";
@@ -14,14 +16,16 @@ import { TickerSearch } from "@/components/TickerSearch";
 interface SiteHeaderProps {
   locale: string;
   nav: Messages["nav"];
-  screenerLinks: Array<{ slug: string; title: string }>;
+  riskNav: RiskFeedMessages["nav"];
 }
 
 const QUICK_TICKERS = ["AAPL", "NVDA", "MSFT", "RGTI", "IONQ", "LCID"] as const;
 
-export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
+export function SiteHeader({ locale, nav, riskNav }: SiteHeaderProps) {
   const pathname = usePathname() || "/";
   const { pathnameWithoutLocale } = stripLocalePrefix(pathname);
+  const { tickers, ready } = useWatchlist();
+  const watchCount = ready ? tickers.length : 0;
 
   const searchDialogRef = useRef<HTMLDialogElement>(null);
   const menuDialogRef = useRef<HTMLDialogElement>(null);
@@ -53,8 +57,7 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
   const isHome = pathnameWithoutLocale === "/";
   const isScreen = pathnameWithoutLocale.startsWith("/screen");
   const isCompare = pathnameWithoutLocale.startsWith("/compare");
-  const isCalculator = pathnameWithoutLocale.startsWith("/calculator");
-  const isMethodology = pathnameWithoutLocale.startsWith("/methodology");
+  const isWatchlist = pathnameWithoutLocale.startsWith("/watchlist");
 
   const desktopLinkClass = (active: boolean) =>
     active
@@ -85,15 +88,10 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
                 priority
                 className="h-7 w-7 shrink-0 sm:h-[30px] sm:w-[30px]"
               />
-              <span className="flex items-baseline gap-2">
                 <span className="font-display text-[21px] font-bold tracking-[-0.02em]">
                   kkval
                   <span className="text-brass">.com</span>
                 </span>
-                <span className="hidden border-l border-rule pl-2 font-mono text-[10px] font-medium tracking-[0.14em] uppercase text-muted xl:inline">
-                  {nav.subtitle}
-                </span>
-              </span>
             </Link>
 
             <nav
@@ -101,32 +99,37 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
               className="hidden items-center gap-5 font-mono text-[11px] font-medium tracking-[0.1em] uppercase md:flex"
             >
               <Link
+                href={localizePath("/", locale)}
+                aria-current={isHome ? "page" : undefined}
+                className={desktopLinkClass(isHome)}
+              >
+                {riskNav.riskFeed}
+              </Link>
+              <Link
                 href={localizePath("/screen", locale)}
                 aria-current={isScreen ? "page" : undefined}
                 className={desktopLinkClass(isScreen)}
               >
-                {nav.screeners}
+                {riskNav.screener}
               </Link>
               <Link
                 href={localizePath("/compare", locale)}
                 aria-current={isCompare ? "page" : undefined}
                 className={desktopLinkClass(isCompare)}
               >
-                {nav.compare}
+                {riskNav.compare}
               </Link>
               <Link
-                href={localizePath("/calculator", locale)}
-                aria-current={isCalculator ? "page" : undefined}
-                className={desktopLinkClass(isCalculator)}
+                href={localizePath("/watchlist", locale)}
+                aria-current={isWatchlist ? "page" : undefined}
+                className={`${desktopLinkClass(isWatchlist)} inline-flex items-center gap-1.5`}
               >
-                {nav.calculator}
-              </Link>
-              <Link
-                href={localizePath("/methodology", locale)}
-                aria-current={isMethodology ? "page" : undefined}
-                className={desktopLinkClass(isMethodology)}
-              >
-                {nav.methodology}
+                <span>{riskNav.watchlist}</span>
+                {watchCount > 0 && (
+                  <span className="rounded-full bg-[var(--accent-bull)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-bull)] tabular-nums">
+                    {watchCount}
+                  </span>
+                )}
               </Link>
             </nav>
           </div>
@@ -273,7 +276,7 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
                 onClick={closeMenu}
                 className={drawerLinkClass(isHome)}
               >
-                {nav.home}
+                {riskNav.riskFeed}
               </Link>
               <Link
                 href={localizePath("/screen", locale)}
@@ -281,62 +284,28 @@ export function SiteHeader({ locale, nav, screenerLinks }: SiteHeaderProps) {
                 onClick={closeMenu}
                 className={drawerLinkClass(isScreen)}
               >
-                {nav.screeners}
+                {riskNav.screener}
               </Link>
-
-              <details className="rounded-md border border-rule bg-page/80">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-sm font-medium text-ink">
-                  <span>{nav.quickScreeners}</span>
-                  <ChevronDown
-                    className="h-4 w-4 text-muted"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <div className="space-y-1 border-t border-rule px-2 py-2">
-                  {screenerLinks.map((item) => {
-                    const active = pathnameWithoutLocale === `/screen/${item.slug}`;
-                    return (
-                      <Link
-                        key={item.slug}
-                        href={localizePath(`/screen/${item.slug}`, locale)}
-                        aria-current={active ? "page" : undefined}
-                        onClick={closeMenu}
-                        className={`flex min-h-10 items-center rounded px-2.5 py-2 text-xs leading-snug ${
-                          active
-                            ? "bg-bull-bg font-semibold text-bull"
-                            : "text-muted hover:bg-subtle hover:text-ink"
-                        }`}
-                      >
-                        {item.title}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </details>
-
               <Link
                 href={localizePath("/compare", locale)}
                 aria-current={isCompare ? "page" : undefined}
                 onClick={closeMenu}
                 className={drawerLinkClass(isCompare)}
               >
-                {nav.compare}
+                {riskNav.compare}
               </Link>
               <Link
-                href={localizePath("/calculator", locale)}
-                aria-current={isCalculator ? "page" : undefined}
+                href={localizePath("/watchlist", locale)}
+                aria-current={isWatchlist ? "page" : undefined}
                 onClick={closeMenu}
-                className={drawerLinkClass(isCalculator)}
+                className={`${drawerLinkClass(isWatchlist)} justify-between`}
               >
-                {nav.calculator}
-              </Link>
-              <Link
-                href={localizePath("/methodology", locale)}
-                aria-current={isMethodology ? "page" : undefined}
-                onClick={closeMenu}
-                className={drawerLinkClass(isMethodology)}
-              >
-                {nav.methodology}
+                <span>{riskNav.watchlist}</span>
+                {watchCount > 0 && (
+                  <span className="rounded-full bg-[var(--accent-bull)]/15 px-2 py-0.5 font-mono text-xs text-[var(--accent-bull)]">
+                    {watchCount}
+                  </span>
+                )}
               </Link>
             </nav>
 

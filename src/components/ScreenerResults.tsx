@@ -83,7 +83,7 @@ const VERDICT_BADGE_META: Record<
   },
   excluded: {
     classes: "border-rule bg-subtle text-muted",
-    symbol: "—",
+    symbol: "--",
   },
 };
 
@@ -230,7 +230,7 @@ export function ScreenerResults({
     if (r.cashRunwayMonths !== null) {
       return `${r.cashRunwayMonths.toFixed(1)} ${monthsSuffix}`;
     }
-    return "—";
+    return "--";
   }
 
   function formatDilution(r: ScreenerRowItem): string {

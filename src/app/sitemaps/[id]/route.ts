@@ -7,7 +7,6 @@ import {
   getCuratedPeerPairs,
   getIndexableCount,
   getIndexableTickersChunk,
-  SCREENER_SLUGS,
 } from "@/lib/queries/companies";
 import {
   absoluteUrl,
@@ -127,10 +126,6 @@ export async function GET(
         priority: "0.3",
       },
     );
-
-    for (const slug of SCREENER_SLUGS) {
-      entries.push(...expandLocaleEntries(`/screen/${slug}`, "daily", 0.8));
-    }
 
     const peerPairs = await getCuratedPeerPairs(250);
     for (const pair of peerPairs) {

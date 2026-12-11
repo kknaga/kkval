@@ -5,15 +5,15 @@ export const esMessages: Messages = {
     siteTitle: "kkval.com | Revisa la Salud Real de Cualquier Acción Antes de Comprar",
     siteDescription:
       "Antes de invertir en una acción, comprueba cuánto dura su efectivo, si está diluyendo a los accionistas, cuánta deuda tiene y si los directivos están comprando.",
-    companyTitle: "{ticker} Efectivo, Dilución y Salud Financiera — {name}",
+    companyTitle: "{ticker} Efectivo, Dilución y Salud Financiera | {name}",
     companyDescription:
       "Revisa {name} ({ticker}) antes de comprar o mantener: meses de caja, dilución de acciones, flujo libre, deuda vs. efectivo, compras de insiders y fondos.",
-    compareTitle: "{tickerA} vs {tickerB} — ¿Qué Acción Tiene Mejor Respaldo?",
+    compareTitle: "{tickerA} vs {tickerB} | ¿Qué Acción Tiene Mejor Respaldo?",
     compareDescription:
       "Comparativa financiera de {tickerA} y {tickerB}: meses de caja, dilución, flujo de caja libre, deuda y compras de insiders.",
-    screenIndexTitle: "Rankings de Acciones — Efectivo, Dilución e Insiders | kkval.com",
+    screenIndexTitle: "Rankings de Acciones | Efectivo, Dilución e Insiders | kkval.com",
     screenIndexDescription:
-      "Encuentra empresas financieramente sólidas — o detecta trampas de quema de caja y dilución — por liquidez, baja deuda, flujo libre y compras internas.",
+      "Encuentra empresas financieramente sólidas, o detecta trampas de quema de caja y dilución, por liquidez, baja deuda, flujo libre y compras internas.",
     methodologyTitle: "Cómo Funciona Cada Cifra | kkval.com",
     calculatorTitle: "Calculadora de Valoración de Acciones (DCF) | kkval.com",
     calculatorDescription:
@@ -40,7 +40,7 @@ export const esMessages: Messages = {
     eyebrow: "Antes de Comprar o Mantener • Sabe Lo Que Tienes",
     headline: "Revisa cualquier acción antes de arriesgar un dólar.",
     subhead:
-      "¿Te preguntas si una empresa está realmente sólida — o quedándose sin efectivo y diluyendo accionistas? Consulta cualquier acción de EE. UU. y obtén la respuesta directa en segundos.",
+      "¿Te preguntas si una empresa está realmente sólida, o quedándose sin efectivo y diluyendo accionistas? Consulta cualquier acción de EE. UU. y obtén la respuesta directa en segundos.",
     companiesIndexed: "acciones listas para revisar",
     quickQuotesLabel: "Consultas rápidas",
     floorTapeLabel: "Cinta del parqué",
@@ -69,7 +69,7 @@ export const esMessages: Messages = {
     calculatorEyebrow: "Valoración DCF Interactiva",
     calculatorHeading: "Valora cualquier acción tú mismo en segundos.",
     calculatorSub:
-      "Carga el flujo de caja, deuda y acciones reales de cualquier empresa de EE. UU. — o escribe tus cifras — y ajusta crecimiento, margen y descuento para ver el valor intrínseco junto con caja, dilución e insiders.",
+      "Carga el flujo de caja, deuda y acciones reales de cualquier empresa de EE. UU., o escribe tus cifras, y ajusta crecimiento, margen y descuento para ver el valor intrínseco junto con caja, dilución e insiders.",
     calculatorCta: "Abrir Calculadora de Valoración",
   },
   verdict: {
@@ -178,8 +178,8 @@ export const esMessages: Messages = {
     valueInCalculator: "Valorar {ticker} en la Calculadora",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — Comparativa de Salud Financiera",
-    multiHeading: "{tickers} — Comparativa de Salud Financiera",
+    heading: "{tickerA} vs {tickerB} | Comparativa de Salud Financiera",
+    multiHeading: "{tickers} | Comparativa de Salud Financiera",
     subheading:
       "Comprueba qué empresa tiene mayor respaldo de caja, menor dilución, mejor flujo libre y mayor convicción interna.",
     metricCol: "Métrica",
@@ -218,7 +218,7 @@ export const esMessages: Messages = {
       "Elige la pregunta que quieres responder: desde líderes con caja abundante hasta negocios con liquidez ajustada o alta dilución.",
     builderTitle: "Buscador Personalizado de Acciones",
     builderSub:
-      "Filtra miles de acciones de EE. UU. por meses de caja, dilución, flujo libre, deuda, crecimiento y compras de insiders — o parte desde una plantilla.",
+      "Filtra miles de acciones de EE. UU. por meses de caja, dilución, flujo libre, deuda, crecimiento y compras de insiders, o parte desde una plantilla.",
     presetsLabel: "Plantillas iniciales",
     customPreset: "Todas las Acciones",
     bonusPresets: {
@@ -323,7 +323,7 @@ export const esMessages: Messages = {
       "small-caps-under-12-months-cash": {
         title: "Acciones con Menos de 12 Meses de Efectivo",
         description:
-          "Empresas que queman caja con menos de 12 meses de liquidez estimada — evalúa el riesgo antes de entrar.",
+          "Empresas que queman caja con menos de 12 meses de liquidez estimada, evalúa el riesgo antes de entrar.",
       },
       "highest-share-dilution-small-caps": {
         title: "Mayor Dilución Accionaria en 1 Año",
@@ -385,7 +385,7 @@ export const esMessages: Messages = {
     resetDefaults: "Restablecer",
     popularTickers: "Carga rápida",
     loadedBanner: "Cargado {ticker} ({name}) • {currency} • Período cerrado el {date}",
-    manualBanner: "Datos manuales — introduce cualquier cifra o carga un ticker arriba.",
+    manualBanner: "Datos manuales, introduce cualquier cifra o carga un ticker arriba.",
     loadErrorNotFound: "No se encontraron datos financieros para {ticker}. Verifica el símbolo o ingresa los datos manualmente.",
     loadErrorInvalid: "Ingresa un símbolo de ticker válido (letras, números, punto o guion).",
     sectorWarningNote:

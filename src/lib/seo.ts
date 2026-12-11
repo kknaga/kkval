@@ -10,7 +10,7 @@ export const SITE_URL =
 
 export const KKSTAKE_URL =
   process.env.NEXT_PUBLIC_KKSTAKE_URL?.replace(/\/+$/, "") ||
-  "https://kkstake.com";
+  "https://insiderarchive.com";
 
 export const COMPANIES_PER_SITEMAP = 2_500;
 

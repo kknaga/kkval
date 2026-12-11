@@ -97,7 +97,7 @@ const VERDICT_BADGE_META: Record<
   },
   excluded: {
     classes: "border-rule bg-subtle text-muted",
-    symbol: "—",
+    symbol: "--",
   },
 };
 
@@ -288,7 +288,7 @@ export function CustomScreener({
     if (r.cashRunwayMonths !== null) {
       return `${r.cashRunwayMonths.toFixed(1)} ${monthsSuffix}`;
     }
-    return "—";
+    return "--";
   }
 
   function formatDilution(r: CustomScreenerRowItem): string {
@@ -1632,7 +1632,7 @@ export function CustomScreener({
                           <dd className="tabular-nums mt-0.5 font-mono font-semibold text-ink">
                             {r.debtToCashRatio !== null
                               ? `${r.debtToCashRatio.toFixed(2)}x`
-                              : "—"}
+                              : "--"}
                           </dd>
                         </div>
                         <div className="rounded border border-rule bg-page/70 p-2">
@@ -1651,7 +1651,7 @@ export function CustomScreener({
                                   "USD",
                                   locale,
                                 )
-                              : "—"}
+                              : "--"}
                           </dd>
                         </div>
                       </dl>
@@ -1851,7 +1851,7 @@ export function CustomScreener({
                       <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
                         {r.debtToCashRatio !== null
                           ? `${r.debtToCashRatio.toFixed(2)}x`
-                          : "—"}
+                          : "--"}
                       </td>
                       <td className="tabular-nums whitespace-nowrap px-4 py-3 text-right font-mono text-xs">
                         {r.insiderNetBuy90dUsd !== null &&
@@ -1870,7 +1870,7 @@ export function CustomScreener({
                             )}
                           </span>
                         ) : (
-                          "—"
+                          "--"
                         )}
                       </td>
                     </tr>

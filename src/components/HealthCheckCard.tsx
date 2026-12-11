@@ -33,7 +33,7 @@ const VERDICT_META: Record<string, { classes: string; symbol: string }> = {
   },
   excluded: {
     classes: "border-rule bg-subtle text-muted",
-    symbol: "—",
+    symbol: "--",
   },
 };
 
@@ -59,7 +59,7 @@ export function HealthCheckCard({
         ? msg.company.cashFlowPositive
         : snapshot.cashRunwayMonths !== null
           ? `${snapshot.cashRunwayMonths.toFixed(1)} ${msg.company.monthsSuffix}`
-          : "—";
+          : "--";
 
   const dilutionDisplay = snapshot.possibleReverseSplit
     ? msg.company.reverseSplitFlag
@@ -147,7 +147,7 @@ export function HealthCheckCard({
               {formatMessage(msg.company.newerEarningsBanner, {
                 date: sData.newerEarnings8kDate,
                 form: sData.latestPeriodForm ?? "10-Q/10-K",
-                periodEnd: sData.latestPeriodEnd ?? "—",
+                periodEnd: sData.latestPeriodEnd ?? "--",
               })}
             </span>
             <a
@@ -219,7 +219,7 @@ export function HealthCheckCard({
               <div className="tabular-nums relative z-10 mt-1.5 font-mono text-lg leading-tight font-bold wrap-break-word text-ink sm:mt-2 sm:text-2xl">
                 {snapshot.debtToCashRatio !== null
                   ? `${snapshot.debtToCashRatio.toFixed(2)}x`
-                  : "—"}
+                  : "--"}
               </div>
               {debtSubcaption && (
                 <div className="tabular-nums relative z-10 mt-1 font-mono text-[11px] text-muted sm:mt-1.5">

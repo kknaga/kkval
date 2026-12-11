@@ -123,7 +123,7 @@ function InteractiveFinancialChart({
         <div className="font-display text-base font-bold text-ink">
           {title}
         </div>
-        <p className="mt-8 text-center font-mono text-xs text-muted">—</p>
+        <p className="mt-8 text-center font-mono text-xs text-muted">--</p>
       </div>
     );
   }

@@ -200,7 +200,7 @@ export default async function ComparePairPage({ params }: PageProps) {
     {
       label: msg.screen.colVerdict,
       values: resolved.map((p) =>
-        p.snapshot ? msg.verdict[p.snapshot.verdict] : "—",
+        p.snapshot ? msg.verdict[p.snapshot.verdict] : "--",
       ),
       winnerIndex: null,
     },
@@ -212,7 +212,7 @@ export default async function ComparePairPage({ params }: PageProps) {
         if (s?.cashRunwayMonths !== null && s?.cashRunwayMonths !== undefined) {
           return `${s.cashRunwayMonths.toFixed(1)} ${msg.company.monthsSuffix}`;
         }
-        return "—";
+        return "--";
       }),
       winnerIndex: pickUniqueWinner(
         resolved.map((p) => {
@@ -249,7 +249,7 @@ export default async function ComparePairPage({ params }: PageProps) {
       values: resolved.map((p) =>
         p.snapshot?.debtToCashRatio != null
           ? `${p.snapshot.debtToCashRatio.toFixed(2)}x`
-          : "—",
+          : "--",
       ),
       winnerIndex: pickUniqueWinner(
         resolved.map((p) => p.snapshot?.debtToCashRatio ?? null),

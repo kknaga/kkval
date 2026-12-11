@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { resolveConsolidatedRedirect } from "@/lib/consolidated-redirects";
 import { DEFAULT_LOCALE, localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
 
 const RESERVED_TOP_SEGMENTS = new Set([
@@ -6,6 +7,7 @@ const RESERVED_TOP_SEGMENTS = new Set([
   "compare",
   "calculator",
   "screen",
+  "watchlist",
   "methodology",
   "privacy",
   "terms",
@@ -19,6 +21,12 @@ const RESERVED_TOP_SEGMENTS = new Set([
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  const consolidatedTarget = resolveConsolidatedRedirect(pathname);
+  if (consolidatedTarget) {
+    return NextResponse.redirect(new URL(consolidatedTarget, request.url), 308);
+  }
+
   const segments = pathname.split("/");
   const firstSegment = segments[1] ?? "";
   const matchedLocale = normalizeLocaleSlug(firstSegment);

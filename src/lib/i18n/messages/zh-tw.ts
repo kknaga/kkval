@@ -5,13 +5,13 @@ export const zhTwMessages: Messages = {
     siteTitle: "kkval.com | 買進前先看清楚任何美股的真實財務體質",
     siteDescription:
       "投入資金前，幾秒內掌握一檔美股的現金能撐多久、股權是否被稀釋、負債多重，以及公司內部人是否正在買進。",
-    companyTitle: "{ticker} 現金跑道、股本稀釋與財務體質 — {name}",
+    companyTitle: "{ticker} 現金跑道、股本稀釋與財務體質 | {name}",
     companyDescription:
       "買進或續抱 {name} ({ticker}) 前先檢查：現金跑道、股權稀釋、自由現金流、負債對現金比、內部人買賣與主要機構持股。",
-    compareTitle: "{tickerA} vs {tickerB} — 哪一檔股票基本面更穩固？",
+    compareTitle: "{tickerA} vs {tickerB} | 哪一檔股票基本面更穩固？",
     compareDescription:
       "並排比較 {tickerA} 與 {tickerB}：現金跑道、股權稀釋、自由現金流、負債與內部人信心。",
-    screenIndexTitle: "美股篩選器 — 現金跑道、稀釋率與內部人買進 | kkval.com",
+    screenIndexTitle: "美股篩選器 | 現金跑道、稀釋率與內部人買進 | kkval.com",
     screenIndexDescription:
       "找出財務穩健的優質股，或提早避開燒錢與高稀釋陷阱。",
     methodologyTitle: "各項數據計算說明 | kkval.com",
@@ -40,7 +40,7 @@ export const zhTwMessages: Messages = {
     eyebrow: "買進或續抱之前 • 先看懂你買的是什麼",
     headline: "在拿出一塊錢冒險前，先檢驗任何一檔股票。",
     subhead:
-      "想知道一家公司是否真的財務穩健——還是正在悄悄燒光現金、不斷稀釋股東權益？輸入任何美股代號，幾秒內得到直白答案。",
+      "想知道一家公司是否真的財務穩健, 還是正在悄悄燒光現金、不斷稀釋股東權益？輸入任何美股代號，幾秒內得到直白答案。",
     companiesIndexed: "檔美股隨時可查",
     quickQuotesLabel: "快速查價",
     floorTapeLabel: "盤面即時行情帶",
@@ -69,7 +69,7 @@ export const zhTwMessages: Messages = {
     calculatorEyebrow: "互動式 DCF 估值",
     calculatorHeading: "幾秒內親自估算任何美股的內在價值。",
     calculatorSub:
-      "載入任何美股上市公司的真實現金流、負債與流通股數——或手動輸入數字——即時調整成長率、FCF 利潤率與折現率，並同步查看現金跑道、稀釋率與內部人買賣。",
+      "載入任何美股上市公司的真實現金流、負債與流通股數, 或手動輸入數字, 即時調整成長率、FCF 利潤率與折現率，並同步查看現金跑道、稀釋率與內部人買賣。",
     calculatorCta: "開啟估值計算機",
   },
   verdict: {
@@ -177,8 +177,8 @@ export const zhTwMessages: Messages = {
     valueInCalculator: "在計算機估算 {ticker}",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — 財務健康比較",
-    multiHeading: "{tickers} — 財務健康比較",
+    heading: "{tickerA} vs {tickerB} | 財務健康比較",
+    multiHeading: "{tickers} | 財務健康比較",
     subheading: "看看哪一家公司現金更充裕、稀釋更少、現金流更強，且內部人更有信心。",
     metricCol: "指標",
     winner: "較佳",
@@ -212,7 +212,7 @@ export const zhTwMessages: Messages = {
   },
   screen: {
     indexTitle: "精選股票篩選器",
-    indexSub: "從你想知道的問題切入——從現金滿手的領先企業，到現金吃緊或高度稀釋的公司。",
+    indexSub: "從你想知道的問題切入, 從現金滿手的領先企業，到現金吃緊或高度稀釋的公司。",
     builderTitle: "自訂股票篩選器",
     builderSub:
       "依現金跑道、股本稀釋、自由現金流、負債比、成長率與內部人買進自由篩選美股，或從預設模板開始。",
@@ -319,7 +319,7 @@ export const zhTwMessages: Messages = {
     cards: {
       "small-caps-under-12-months-cash": {
         title: "現金跑道低於 12 個月的股票",
-        description: "依目前燒錢速度，預估流動性不足 12 個月的公司——買進前先看清籌資風險。",
+        description: "依目前燒錢速度，預估流動性不足 12 個月的公司, 買進前先看清籌資風險。",
       },
       "highest-share-dilution-small-caps": {
         title: "1 年股權稀釋最高公司",
@@ -373,7 +373,7 @@ export const zhTwMessages: Messages = {
     resetDefaults: "重設預設值",
     popularTickers: "快速載入",
     loadedBanner: "已載入 {ticker} ({name}) • {currency} • 截至 {date}",
-    manualBanner: "手動輸入模式 — 輸入任何公司數據或在上方載入股票代號。",
+    manualBanner: "手動輸入模式, 輸入任何公司數據或在上方載入股票代號。",
     loadErrorNotFound: "找不到 {ticker} 的財務資料。請確認代號或改為手動輸入。",
     loadErrorInvalid: "請輸入有效的股票代號（英數字、點號或連字號）。",
     sectorWarningNote:

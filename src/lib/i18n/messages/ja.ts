@@ -5,13 +5,13 @@ export const jaMessages: Messages = {
     siteTitle: "kkval.com | 買う前に確認する米国株のリアルな財務健全性",
     siteDescription:
       "株を買う前に、手元資金が何ヶ月持つか、株式の希薄化が進んでいないか、負債は重くないか、インサイダーが買っているかを数秒で確認できます。",
-    companyTitle: "{ticker} キャッシュランウェイ・希薄化・財務健全性 — {name}",
+    companyTitle: "{ticker} キャッシュランウェイ・希薄化・財務健全性 | {name}",
     companyDescription:
       "{name} ({ticker}) を買う前・持つ前に確認：資金余力（月数）、株式の希薄化、フリーCF、負債対現金、インサイダー売買、主要機関保有。",
-    compareTitle: "{tickerA} vs {tickerB} — どちらの財務基盤が強固か？",
+    compareTitle: "{tickerA} vs {tickerB} | どちらの財務基盤が強固か？",
     compareDescription:
       "{tickerA} と {tickerB} の財務比較：資金余力、株式希薄化、フリーCF、負債、インサイダーの買い意欲。",
-    screenIndexTitle: "米国株スクリーナー — キャッシュランウェイ・希薄化・インサイダー買い | kkval.com",
+    screenIndexTitle: "米国株スクリーナー | キャッシュランウェイ・希薄化・インサイダー買い | kkval.com",
     screenIndexDescription:
       "財務が盤石な銘柄の発掘や、資金枯渇・希薄化リスク銘柄の早期発見に役立つスクリーナー。",
     methodologyTitle: "各指標の計算方法 | kkval.com",
@@ -177,8 +177,8 @@ export const jaMessages: Messages = {
     valueInCalculator: "{ticker} を計算機で評価",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — 財務健全性比較",
-    multiHeading: "{tickers} — 財務健全性比較",
+    heading: "{tickerA} vs {tickerB} | 財務健全性比較",
+    multiHeading: "{tickers} | 財務健全性比較",
     subheading: "どちらの企業が潤沢な資金を持ち、希薄化が少なく、インサイダーの支持を得ているかを比較します。",
     metricCol: "指標",
     winner: "優位",
@@ -212,7 +212,7 @@ export const jaMessages: Messages = {
   },
   screen: {
     indexTitle: "厳選スクリーナー",
-    indexSub: "知りたい問いから銘柄を探す — キャッシュリッチな優良企業から資金難・高希薄化銘柄まで。",
+    indexSub: "知りたい問いから銘柄を探す, キャッシュリッチな優良企業から資金難・高希薄化銘柄まで。",
     builderTitle: "カスタム銘柄スクリーナー",
     builderSub:
       "資金余力、株式希薄化、フリーキャッシュフロー、負債、成長率、インサイダー買付で米国株を自由に絞り込み、またはプリセットから開始できます。",
@@ -319,7 +319,7 @@ export const jaMessages: Messages = {
     cards: {
       "small-caps-under-12-months-cash": {
         title: "キャッシュランウェイ12ヶ月未満の銘柄",
-        description: "現在の資金消費ペースで手元流動性が12ヶ月未満の企業 — 購入前に資金調達リスクを把握。",
+        description: "現在の資金消費ペースで手元流動性が12ヶ月未満の企業, 購入前に資金調達リスクを把握。",
       },
       "highest-share-dilution-small-caps": {
         title: "1年間の株式希薄化率が高い企業",
@@ -375,7 +375,7 @@ export const jaMessages: Messages = {
     resetDefaults: "初期値に戻す",
     popularTickers: "クイック読込",
     loadedBanner: "{ticker} ({name}) を読み込みました • {currency} • {date} 期末",
-    manualBanner: "手入力モード — 任意の数字を入力するか、上からティッカーを読み込んでください。",
+    manualBanner: "手入力モード, 任意の数字を入力するか、上からティッカーを読み込んでください。",
     loadErrorNotFound: "{ticker} の財務データが見つかりませんでした。ティッカーを確認するか手入力してください。",
     loadErrorInvalid: "有効なティッカー記号（英数字・ドット・ハイフン）を入力してください。",
     sectorWarningNote:

@@ -86,7 +86,7 @@ export function formatCompactCurrency(
   locale = "en",
 ): string {
   if (amount === null || amount === undefined || !Number.isFinite(amount)) {
-    return "—";
+    return "--";
   }
   const { intlCode } = getLocaleMeta(locale);
   const abs = Math.abs(amount);
@@ -118,7 +118,7 @@ export function formatCompactNumber(
   val: number | null | undefined,
   locale = "en",
 ): string {
-  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  if (val === null || val === undefined || !Number.isFinite(val)) return "--";
   const { intlCode } = getLocaleMeta(locale);
   return new Intl.NumberFormat(intlCode, {
     notation: "compact",
@@ -130,7 +130,7 @@ export function formatPercent(
   val: number | null | undefined,
   showSign = true,
 ): string {
-  if (val === null || val === undefined || !Number.isFinite(val)) return "—";
+  if (val === null || val === undefined || !Number.isFinite(val)) return "--";
   const sign = showSign && val > 0 ? "+" : "";
   return `${sign}${val.toFixed(1)}%`;
 }

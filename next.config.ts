@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=300, stale-while-revalidate=600",
+            value: "public, s-maxage=60, stale-while-revalidate=300",
           },
         ],
       },
@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=300, stale-while-revalidate=600",
+            value: "public, s-maxage=60, stale-while-revalidate=300",
           },
         ],
       },
@@ -61,20 +61,20 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        source: "/screen/:path*",
+        source: "/screen",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=43200, stale-while-revalidate=43200",
+            value: "public, s-maxage=300, stale-while-revalidate=600",
           },
         ],
       },
       {
-        source: "/:locale(es|ko|pt|ja|zh-tw|de)/screen/:path*",
+        source: "/:locale(es|ko|pt|ja|zh-tw|de)/screen",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=43200, stale-while-revalidate=43200",
+            value: "public, s-maxage=300, stale-while-revalidate=600",
           },
         ],
       },

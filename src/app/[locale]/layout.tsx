@@ -14,7 +14,7 @@ import {
   SUPPORTED_LOCALES,
 } from "@/lib/i18n/locales";
 import { getMessages } from "@/lib/i18n/messages";
-import { SCREENER_SLUGS } from "@/lib/queries/companies";
+import { getRiskFeedMessages } from "@/lib/risk-feed/messages";
 import { buildAbsoluteLocaleAlternates, KKSTAKE_URL, SITE_URL } from "@/lib/seo";
 import "../globals.css";
 
@@ -58,17 +58,17 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale: rawLocale } = await params;
   const locale = normalizeLocaleSlug(rawLocale) ?? "en";
-  const messages = getMessages(locale);
+  const riskMessages = getRiskFeedMessages(locale);
   const alternates = buildAbsoluteLocaleAlternates("/", locale);
 
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "kkval.com",
     title: {
-      default: messages.meta.siteTitle,
+      default: riskMessages.meta.siteTitle,
       template: "%s",
     },
-    description: messages.meta.siteDescription,
+    description: riskMessages.meta.siteDescription,
     manifest: "/manifest.webmanifest",
     icons: {
       icon: [
@@ -99,14 +99,14 @@ export async function generateMetadata({
       alternateLocale: SUPPORTED_LOCALES.filter((l) => l.slug !== locale).map(
         (l) => getOgLocale(l.slug),
       ),
-      title: messages.meta.siteTitle,
-      description: messages.meta.siteDescription,
+      title: riskMessages.meta.siteTitle,
+      description: riskMessages.meta.siteDescription,
       url: alternates.canonical,
     },
     twitter: {
       card: "summary_large_image",
-      title: messages.meta.siteTitle,
-      description: messages.meta.siteDescription,
+      title: riskMessages.meta.siteTitle,
+      description: riskMessages.meta.siteDescription,
     },
   };
 }
@@ -125,10 +125,7 @@ export default async function LocaleLayout({
   }
 
   const messages = getMessages(locale);
-  const screenerLinks = SCREENER_SLUGS.map((slug) => ({
-    slug,
-    title: messages.screen.cards[slug].title,
-  }));
+  const riskMessages = getRiskFeedMessages(locale);
   const gtmId = process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-MPSFVHMS";
   const adsenseClient = getAdSenseClient();
 
@@ -166,7 +163,7 @@ export default async function LocaleLayout({
         <SiteHeader
           locale={locale}
           nav={messages.nav}
-          screenerLinks={screenerLinks}
+          riskNav={riskMessages.nav}
         />
 
         <main className="flex-1">{children}</main>
@@ -174,30 +171,31 @@ export default async function LocaleLayout({
         <footer className="kk-double-rule-top bg-surface pb-[env(safe-area-inset-bottom,0px)]">
           <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 sm:px-8 sm:py-10">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-display text-lg font-bold tracking-tight text-ink">
-                  kkval<span className="text-brass">.com</span>
-                </span>
-                <span className="font-mono text-[10px] tracking-[0.14em] uppercase text-muted">
-                  {messages.nav.subtitle}
-                </span>
-              </div>
+              <span className="font-display text-lg font-bold tracking-tight text-ink">
+                kkval<span className="text-brass">.com</span>
+              </span>
 
               <nav
                 aria-label="Footer"
                 className="flex flex-wrap items-center gap-x-6 gap-y-1 font-mono text-xs font-medium tracking-wider uppercase text-muted"
               >
                 <Link
+                  href={localizePath("/", locale)}
+                  className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
+                >
+                  {riskMessages.nav.riskFeed}
+                </Link>
+                <Link
                   href={localizePath("/screen", locale)}
                   className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
                 >
-                  {messages.nav.screeners}
+                  {riskMessages.nav.screener}
                 </Link>
                 <Link
                   href={localizePath("/compare", locale)}
                   className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
                 >
-                  {messages.nav.compare}
+                  {riskMessages.nav.compare}
                 </Link>
                 <Link
                   href={localizePath("/calculator", locale)}
@@ -217,7 +215,7 @@ export default async function LocaleLayout({
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center py-1.5 hover:text-ink hover:underline underline-offset-4 sm:min-h-0"
                 >
-                  kkstake.com
+                  Insider Archive
                 </a>
                 <Link
                   href="/privacy"

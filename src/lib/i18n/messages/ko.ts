@@ -5,13 +5,13 @@ export const koMessages: Messages = {
     siteTitle: "kkval.com | 매수 전 반드시 확인하는 미국 주식 재무 건전성",
     siteDescription:
       "주식을 매수하기 전에 현금이 얼마나 버틸 수 있는지, 주식 희석은 없는지, 부채 수준과 내부자 매수 여부를 몇 초 만에 확인하세요.",
-    companyTitle: "{ticker} 현금 런웨이·주식 희석·재무 건전성 — {name}",
+    companyTitle: "{ticker} 현금 런웨이·주식 희석·재무 건전성 | {name}",
     companyDescription:
       "{name} ({ticker}) 매수·보유 전 체크: 현금 런웨이, 주식 수 희석, 잉여현금흐름, 부채 대비 현금, 내부자 매매 및 주요 기관 지분.",
-    compareTitle: "{tickerA} vs {tickerB} — 어느 기업이 더 탄탄할까?",
+    compareTitle: "{tickerA} vs {tickerB} | 어느 기업이 더 탄탄할까?",
     compareDescription:
       "{tickerA}와 {tickerB} 재무 비교: 현금 런웨이, 주식 희석률, 잉여현금흐름, 부채, 내부자 매매 동향.",
-    screenIndexTitle: "미국 주식 스크리너 — 현금 런웨이·희석·내부자 매수 | kkval.com",
+    screenIndexTitle: "미국 주식 스크리너 | 현금 런웨이·희석·내부자 매수 | kkval.com",
     screenIndexDescription:
       "재무가 탄탄한 종목을 찾거나 현금 소진·고희석 위험 종목을 미리 걸러내세요.",
     methodologyTitle: "모든 수치의 계산 방식 | kkval.com",
@@ -177,8 +177,8 @@ export const koMessages: Messages = {
     valueInCalculator: "{ticker} 가치평가 계산기",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — 재무 건전성 비교",
-    multiHeading: "{tickers} — 재무 건전성 비교",
+    heading: "{tickerA} vs {tickerB} | 재무 건전성 비교",
+    multiHeading: "{tickers} | 재무 건전성 비교",
     subheading: "두 기업의 현금 여력, 희석률, 현금흐름, 내부자 매수 강도를 나란히 비교하세요.",
     metricCol: "지표",
     winner: "우위",
@@ -320,7 +320,7 @@ export const koMessages: Messages = {
     cards: {
       "small-caps-under-12-months-cash": {
         title: "현금 런웨이 12개월 미만 종목",
-        description: "현금 소진 속도 기준 12개월 미만 유동성을 보유한 기업 — 자금 조달 리스크를 먼저 확인하세요.",
+        description: "현금 소진 속도 기준 12개월 미만 유동성을 보유한 기업, 자금 조달 리스크를 먼저 확인하세요.",
       },
       "highest-share-dilution-small-caps": {
         title: "1년 주식 희석률 상위 기업",
@@ -376,7 +376,7 @@ export const koMessages: Messages = {
     resetDefaults: "기본값 초기화",
     popularTickers: "빠른 선택",
     loadedBanner: "{ticker} ({name}) 불러옴 • {currency} • {date} 결산 기준",
-    manualBanner: "직접 입력 모드 — 원하는 수치를 입력하거나 위에서 티커를 불러오세요.",
+    manualBanner: "직접 입력 모드, 원하는 수치를 입력하거나 위에서 티커를 불러오세요.",
     loadErrorNotFound: "{ticker}의 재무 데이터를 찾지 못했습니다. 심볼을 확인하거나 수치를 직접 입력하세요.",
     loadErrorInvalid: "올바른 티커 심볼(영문, 숫자, 점, 하이픈)을 입력하세요.",
     sectorWarningNote:

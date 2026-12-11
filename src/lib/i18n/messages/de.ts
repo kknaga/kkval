@@ -5,15 +5,15 @@ export const deMessages: Messages = {
     siteTitle: "kkval.com | Echte Finanzkraft jeder Aktie vor dem Kauf prüfen",
     siteDescription:
       "Bevor Sie Geld in eine Aktie stecken: Prüfen Sie in Sekunden, wie lange das Cash reicht, ob Aktionäre verwässert werden, wie hoch die Schulden sind und ob Insider kaufen.",
-    companyTitle: "{ticker} Cash-Runway, Verwässerung & Finanzcheck — {name}",
+    companyTitle: "{ticker} Cash-Runway, Verwässerung & Finanzcheck | {name}",
     companyDescription:
       "Prüfen Sie {name} ({ticker}) vor Kauf oder Halten: Cash-Runway, Verwässerung, Free Cashflow, Schulden vs. Cash, Insiderkäufe und Großinvestoren.",
-    compareTitle: "{tickerA} vs {tickerB} — Welche Aktie steht auf festerem Grund?",
+    compareTitle: "{tickerA} vs {tickerB} | Welche Aktie steht auf festerem Grund?",
     compareDescription:
       "Direkter Finanzvergleich von {tickerA} und {tickerB}: Cash-Runway, Verwässerung, Free Cashflow, Verschuldung und Insider-Überzeugung.",
-    screenIndexTitle: "Aktien-Screener — Cash-Runway, Verwässerung & Insider | kkval.com",
+    screenIndexTitle: "Aktien-Screener | Cash-Runway, Verwässerung & Insider | kkval.com",
     screenIndexDescription:
-      "Finanzstarke Unternehmen finden — oder Cash-Burn- und Verwässerungsfallen frühzeitig erkennen.",
+      "Finanzstarke Unternehmen finden, oder Cash-Burn- und Verwässerungsfallen frühzeitig erkennen.",
     methodologyTitle: "Wie jede Kennzahl funktioniert | kkval.com",
     calculatorTitle: "Aktien-Bewertungsrechner (DCF) | kkval.com",
     calculatorDescription:
@@ -178,8 +178,8 @@ export const deMessages: Messages = {
     valueInCalculator: "{ticker} im Rechner bewerten",
   },
   compare: {
-    heading: "{tickerA} vs {tickerB} — Finanzcheck-Vergleich",
-    multiHeading: "{tickers} — Finanzcheck-Vergleich",
+    heading: "{tickerA} vs {tickerB} | Finanzcheck-Vergleich",
+    multiHeading: "{tickers} | Finanzcheck-Vergleich",
     subheading:
       "Sehen Sie, welches Unternehmen stärkere Cash-Reserven, weniger Verwässerung, besseren Cashflow und mehr Insider-Überzeugung hat.",
     metricCol: "Kennzahl",
@@ -379,7 +379,7 @@ export const deMessages: Messages = {
     resetDefaults: "Zurücksetzen",
     popularTickers: "Schnellauswahl",
     loadedBanner: "{ticker} ({name}) geladen • {currency} • Periode bis {date}",
-    manualBanner: "Manuelle Eingabe — eigene Zahlen eintragen oder oben einen Ticker laden.",
+    manualBanner: "Manuelle Eingabe, eigene Zahlen eintragen oder oben einen Ticker laden.",
     loadErrorNotFound: "Keine Finanzdaten für {ticker} gefunden. Symbol prüfen oder Werte manuell eingeben.",
     loadErrorInvalid: "Geben Sie ein gültiges Tickersymbol ein (Buchstaben, Ziffern, Punkt oder Bindestrich).",
     sectorWarningNote:

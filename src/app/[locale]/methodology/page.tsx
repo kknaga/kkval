@@ -150,7 +150,7 @@ export default async function MethodologyPage({
         </p>
         <ul className="list-disc space-y-1.5 pl-5 text-muted">
           <li>
-            <strong className="text-ink">Stage 1 — Projected Free Cash Flow:</strong>{" "}
+            <strong className="text-ink">Stage 1: Projected Free Cash Flow:</strong>{" "}
             For each year <code>t = 1..N</code> (5 or 10 years), revenue grows
             at rate <code>g</code> and converts to Free Cash Flow at your target
             margin <code>m</code>:{" "}
@@ -159,7 +159,7 @@ export default async function MethodologyPage({
             discount rate (WACC).
           </li>
           <li>
-            <strong className="text-ink">Stage 2 — Gordon Growth Terminal Value:</strong>{" "}
+            <strong className="text-ink">Stage 2: Gordon Growth Terminal Value:</strong>{" "}
             Beyond year <code>N</code>, cash flows are assumed to grow at
             perpetual rate <code>g_term</code> (requiring{" "}
             <code>r &gt; g_term</code>):{" "}
