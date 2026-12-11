@@ -335,7 +335,7 @@ function collectInstantFacts(
       if (r.start) continue;
       if (!r.end || typeof r.val !== "number" || !Number.isFinite(r.val)) continue;
       if (!isPlausibleEndDate(r.end, r.filed)) continue;
-      if (unitType === "shares" && r.val <= 0) continue;
+      if (unitType === "shares" && r.val < 1) continue;
       const wrapped: TaggedFact = {
         entry: r,
         taxonomy: cand.taxonomy,
@@ -393,7 +393,7 @@ function collectDurationFacts(
         continue;
       }
       if (!isPlausibleEndDate(r.end, r.filed)) continue;
-      if (unitKey === "shares" && r.val <= 0) continue;
+      if (unitKey === "shares" && r.val < 1) continue;
       const spanKey = `${r.start}|${r.end}`;
       const wrapped: TaggedFact = {
         entry: r,

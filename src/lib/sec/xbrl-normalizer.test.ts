@@ -639,5 +639,39 @@ describe("normalizeCompanyFacts", () => {
       byEnd.get("2024-03-31")?.provenanceJson.sharesOutstanding?.splitAdjustedFactor,
       5,
     );
+
+    // Fractional < 1 share count typos (e.g., PBR NumberOfSharesOutstanding = 0.1146) are ignored
+    const pbrLike: SecCompanyFactsJson = {
+      cik: 1119639,
+      facts: {
+        "ifrs-full": {
+          Revenue: {
+            units: {
+              USD: [
+                { start: "2024-01-01", end: "2024-12-31", val: 91_420_000_000, accn: "p1", form: "20-F", filed: "2025-04-30" },
+              ],
+            },
+          },
+          NumberOfSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2024-12-31", val: 0.1146, accn: "p1", form: "20-F", filed: "2025-04-30" },
+              ],
+            },
+          },
+        },
+        dei: {
+          EntityCommonStockSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2024-12-31", val: 7_442_231_382, accn: "p1", form: "20-F", filed: "2025-04-30" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const pbrRes = normalizeCompanyFacts(pbrLike);
+    assert.equal(pbrRes.annual[0]?.sharesOutstanding, 7_442_231_382);
   });
 });

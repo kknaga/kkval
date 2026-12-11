@@ -334,5 +334,56 @@ describe("computeHealthSnapshot", () => {
     assert.equal(gapped.revenueTtmUsd, null);
     assert.equal(gapped.totalLiquidityUsd, null);
     assert.equal(gapped.netCashUsd, null);
+
+    // 3. Stale >24m share drop + 1000x unit-typo drop must NOT flag possibleReverseSplit;
+    //    pre-IPO 10,000 -> 24M shell and 90,911 -> 91.6M 1000x typo return null dilution
+    const staleAndArtifact = computeHealthSnapshot({
+      cik: "0001999997",
+      ticker: "STALE",
+      name: "Stale Split & Shell",
+      sic: "7372",
+      taxonomies: ["us-gaap"],
+      forms: ["10-K"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", { sharesOutstanding: 24_180_472 }),
+        makePeriod("annual", "2024-12-31", { sharesOutstanding: 10_000 }),
+        makePeriod("annual", "2022-12-31", { sharesOutstanding: 24_000_000 }),
+        makePeriod("annual", "2021-12-31", { sharesOutstanding: 240_000_000 }),
+      ],
+      quarterly: [],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(staleAndArtifact.possibleReverseSplit, false);
+    assert.equal(staleAndArtifact.shareDilution1yPct, null);
+
+    const scalingTypo = computeHealthSnapshot({
+      cik: "0001999996",
+      ticker: "UNIT",
+      name: "Unit Typo Corp",
+      sic: "7372",
+      taxonomies: ["ifrs-full"],
+      forms: ["40-F"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", { sharesOutstanding: 91_616_438 }),
+        makePeriod("annual", "2024-12-31", { sharesOutstanding: 90_911 }),
+        makePeriod("annual", "2023-12-31", { sharesOutstanding: 91_000_000_000 }),
+      ],
+      quarterly: [],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(scalingTypo.possibleReverseSplit, false);
+    assert.equal(scalingTypo.shareDilution1yPct, null);
   });
 });

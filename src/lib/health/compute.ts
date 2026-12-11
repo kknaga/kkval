@@ -200,7 +200,12 @@ function findShareComparison(
   return best?.val ?? null;
 }
 
-function detectReverseSplit(periods: NormalizedPeriod[]): boolean {
+function detectReverseSplit(
+  periods: NormalizedPeriod[],
+  referenceIso: string | null,
+): boolean {
+  const refTs = referenceIso ? Date.parse(referenceIso) : Date.now();
+  const maxAgeMs = 730 * 86_400_000;
   const seenEnds = new Set<string>();
   const withShares: NormalizedPeriod[] = [];
   for (const p of periods) {
@@ -211,8 +216,18 @@ function detectReverseSplit(periods: NormalizedPeriod[]): boolean {
     if (withShares.length >= 12) break;
   }
   for (let i = 0; i < withShares.length - 1; i++) {
+    const newerTs = Date.parse(withShares[i].periodEnd);
+    if (
+      Number.isFinite(refTs) &&
+      Number.isFinite(newerTs) &&
+      refTs - newerTs > maxAgeMs
+    ) {
+      break;
+    }
     const newer = withShares[i].sharesOutstanding!;
     const older = withShares[i + 1].sharesOutstanding!;
+    // Ignore 1,000x / 1,000,000x XBRL unit-scaling typos
+    if (older / newer >= 500) continue;
     // Abrupt >= 40% share drop in a single reporting step indicates a reverse split
     if ((newer - older) / older <= -0.4) {
       return true;
@@ -362,16 +377,23 @@ export function computeHealthSnapshot(
 
   // Share dilution
   const possibleReverseSplit =
-    detectReverseSplit(allCombined) ||
+    detectReverseSplit(allCombined, latest?.periodEnd ?? null) ||
     hasRecentDetectedReverseSplit(input.detectedSplits, latest?.periodEnd ?? null);
   let shareDilution1yPct: number | null = null;
   let shareDilution3yPct: number | null = null;
   if (latestShares?.sharesOutstanding) {
+    const isShellOrScalingArtifact = (base: number, curr: number): boolean => {
+      const ratio = curr / base;
+      return (
+        (base <= 100_000 && ratio >= 100) ||
+        (ratio >= 950 && ratio <= 1050)
+      );
+    };
     const s1 = findShareComparison(allCombined, latestShares.periodEnd, 1);
     if (
       s1 &&
       s1 > 0 &&
-      !(s1 < 10_000 && latestShares.sharesOutstanding / s1 >= 100)
+      !isShellOrScalingArtifact(s1, latestShares.sharesOutstanding)
     ) {
       shareDilution1yPct =
         ((latestShares.sharesOutstanding - s1) / s1) * 100;
@@ -380,7 +402,7 @@ export function computeHealthSnapshot(
     if (
       s3 &&
       s3 > 0 &&
-      !(s3 < 10_000 && latestShares.sharesOutstanding / s3 >= 100)
+      !isShellOrScalingArtifact(s3, latestShares.sharesOutstanding)
     ) {
       shareDilution3yPct =
         ((latestShares.sharesOutstanding - s3) / s3) * 100;
