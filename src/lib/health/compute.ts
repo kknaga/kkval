@@ -25,7 +25,7 @@ export interface HealthSnapshotInput {
   taxonomies: string[];
   forms: string[];
   currency: string;
-  fxRatePerUsd: number; // units of reporting currency per 1 USD (e.g., 1 for USD, 0.91 for EUR)
+  fxRatePerUsd: number | null; // units of reporting currency per 1 USD (e.g., 1 for USD, 0.91 for EUR)
   annual: NormalizedPeriod[];
   quarterly: NormalizedPeriod[];
   detectedSplits?: DetectedSplitEvent[];
@@ -78,7 +78,11 @@ export function classifyEntity(
   if (sicNum === 6770 || taxonomies.includes("spac")) {
     return "spac";
   }
-  if (Number.isFinite(sicNum) && sicNum >= 6000 && sicNum <= 6499) {
+  if (
+    (Number.isFinite(sicNum) && sicNum >= 6000 && sicNum <= 6499) ||
+    sicNum === 6722 ||
+    sicNum === 6726
+  ) {
     return "financial";
   }
   if (sicNum === 6798) {
@@ -87,16 +91,43 @@ export function classifyEntity(
   if (Number.isFinite(sicNum) && sicNum >= 2833 && sicNum <= 2836) {
     return "biotech";
   }
-  if (forms.some((f) => f === "20-F" || f === "20-F/A" || f === "40-F")) {
+  if (
+    taxonomies.includes("ifrs-full") ||
+    forms.some(
+      (f) =>
+        f === "20-F" ||
+        f === "20-F/A" ||
+        f === "40-F" ||
+        f === "40-F/A" ||
+        f === "6-K",
+    )
+  ) {
     return "foreign";
   }
   return "operating";
 }
 
-function toUsd(val: number | null, ratePerUsd: number): number | null {
+function daysBetween(startIso: string, endIso: string): number {
+  const s = Date.parse(startIso);
+  const e = Date.parse(endIso);
+  if (!Number.isFinite(s) || !Number.isFinite(e)) return -1;
+  return Math.round((e - s) / 86_400_000);
+}
+
+function toUsd(
+  val: number | null,
+  ratePerUsd: number | null | undefined,
+): number | null {
   if (val === null || !Number.isFinite(val)) return null;
-  const safeRate = ratePerUsd > 0 ? ratePerUsd : 1;
-  return val / safeRate;
+  if (
+    ratePerUsd === null ||
+    ratePerUsd === undefined ||
+    !Number.isFinite(ratePerUsd) ||
+    ratePerUsd <= 0
+  ) {
+    return null;
+  }
+  return val / ratePerUsd;
 }
 
 function sumLatest4(
@@ -104,22 +135,46 @@ function sumLatest4(
   annual: NormalizedPeriod[],
   pick: (p: NormalizedPeriod) => number | null,
 ): number | null {
-  const qVals = quarterly
-    .slice(0, 4)
-    .map(pick)
-    .filter((v): v is number => v !== null && Number.isFinite(v));
-  if (qVals.length === 4) {
-    return qVals.reduce((acc, v) => acc + v, 0);
+  const latestAnnual = annual.find((p) => {
+    const v = pick(p);
+    return v !== null && Number.isFinite(v);
+  });
+  const q4 = quarterly.slice(0, 4);
+  const q4Vals = q4
+    .map((p) => ({ end: p.periodEnd, val: pick(p) }))
+    .filter(
+      (x): x is { end: string; val: number } =>
+        x.val !== null && Number.isFinite(x.val),
+    );
+
+  if (q4.length === 4 && q4Vals.length === 4) {
+    const spanDays = daysBetween(q4[3].periodEnd, q4[0].periodEnd);
+    const isFreshVsAnnual =
+      !latestAnnual || q4[0].periodEnd >= latestAnnual.periodEnd;
+    if (isFreshVsAnnual && spanDays >= 240 && spanDays <= 330) {
+      return q4Vals.reduce((acc, x) => acc + x.val, 0);
+    }
   }
-  const latestAnnual = annual.find((p) => pick(p) !== null);
+
   if (latestAnnual) {
     return pick(latestAnnual);
   }
-  if (qVals.length > 0) {
-    // Annualize partial quarters
-    const avg = qVals.reduce((a, b) => a + b, 0) / qVals.length;
+
+  if (q4Vals.length > 0) {
+    if (q4Vals.length >= 2) {
+      const spanDays = daysBetween(
+        q4Vals[q4Vals.length - 1].end,
+        q4Vals[0].end,
+      );
+      if (spanDays < 0 || spanDays > 330) {
+        return null;
+      }
+    }
+    // Annualize partial quarters only when no annual period exists
+    const avg = q4Vals.reduce((a, b) => a + b.val, 0) / q4Vals.length;
     return avg * 4;
   }
+
   return null;
 }
 
@@ -146,9 +201,15 @@ function findShareComparison(
 }
 
 function detectReverseSplit(periods: NormalizedPeriod[]): boolean {
-  const withShares = periods
-    .filter((p) => p.sharesOutstanding !== null && p.sharesOutstanding > 0)
-    .slice(0, 12);
+  const seenEnds = new Set<string>();
+  const withShares: NormalizedPeriod[] = [];
+  for (const p of periods) {
+    if (p.sharesOutstanding === null || p.sharesOutstanding <= 0) continue;
+    if (seenEnds.has(p.periodEnd)) continue;
+    seenEnds.add(p.periodEnd);
+    withShares.push(p);
+    if (withShares.length >= 12) break;
+  }
   for (let i = 0; i < withShares.length - 1; i++) {
     const newer = withShares[i].sharesOutstanding!;
     const older = withShares[i + 1].sharesOutstanding!;
@@ -210,11 +271,28 @@ export function computeHealthSnapshot(
   const latestLiquidityPeriod =
     allCombined.find((p) => p.totalLiquidity !== null) ?? null;
   const latestLiquidityNative = latestLiquidityPeriod?.totalLiquidity ?? null;
-  const latestDebtPeriod =
+  const candidateDebtPeriod =
     allCombined.find((p) => p.totalDebt !== null) ?? null;
+  const latestDebtPeriod =
+    candidateDebtPeriod &&
+    (!latestLiquidityPeriod ||
+      Math.abs(
+        daysBetween(candidateDebtPeriod.periodEnd, latestLiquidityPeriod.periodEnd),
+      ) <= 370)
+      ? candidateDebtPeriod
+      : null;
   const latestDebtNative = latestDebtPeriod?.totalDebt ?? null;
+  const candidateSharesPeriod =
+    allCombined.find(
+      (p) => p.sharesOutstanding !== null && p.sharesOutstanding > 0,
+    ) ?? null;
   const latestShares =
-    allCombined.find((p) => p.sharesOutstanding !== null && p.sharesOutstanding > 0) ?? null;
+    candidateSharesPeriod &&
+    (!latest ||
+      Math.abs(daysBetween(candidateSharesPeriod.periodEnd, latest.periodEnd)) <=
+        370)
+      ? candidateSharesPeriod
+      : null;
 
   const ocfTtmNative = sumLatest4(
     input.quarterly,
@@ -290,12 +368,20 @@ export function computeHealthSnapshot(
   let shareDilution3yPct: number | null = null;
   if (latestShares?.sharesOutstanding) {
     const s1 = findShareComparison(allCombined, latestShares.periodEnd, 1);
-    if (s1 && s1 > 0) {
+    if (
+      s1 &&
+      s1 > 0 &&
+      !(s1 < 10_000 && latestShares.sharesOutstanding / s1 >= 100)
+    ) {
       shareDilution1yPct =
         ((latestShares.sharesOutstanding - s1) / s1) * 100;
     }
     const s3 = findShareComparison(allCombined, latestShares.periodEnd, 3);
-    if (s3 && s3 > 0) {
+    if (
+      s3 &&
+      s3 > 0 &&
+      !(s3 < 10_000 && latestShares.sharesOutstanding / s3 >= 100)
+    ) {
       shareDilution3yPct =
         ((latestShares.sharesOutstanding - s3) / s3) * 100;
     }

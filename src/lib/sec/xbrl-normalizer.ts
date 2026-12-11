@@ -46,6 +46,15 @@ interface TagCandidate {
   tag: string;
 }
 
+const ANNUAL_FORMS = new Set([
+  "10-K",
+  "10-K/A",
+  "20-F",
+  "20-F/A",
+  "40-F",
+  "40-F/A",
+]);
+
 const ALLOWED_FORMS = new Set([
   "10-K",
   "10-K/A",
@@ -72,6 +81,8 @@ const TAG_LISTS: Record<
   | "debtCombined"
   | "debtNoncurrent"
   | "debtCurrent"
+  | "commercialPaper"
+  | "convertibleDebtNoncurrent"
   | "sharesInstantBs"
   | "sharesInstantCover"
   | "sharesDuration",
@@ -123,8 +134,8 @@ const TAG_LISTS: Record<
     { taxonomy: "ifrs-full", tag: "CashAndCashEquivalents" },
   ],
   shortTermInvestments: [
-    { taxonomy: "us-gaap", tag: "MarketableSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "ShortTermInvestments" },
+    { taxonomy: "us-gaap", tag: "MarketableSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "DebtSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "AvailableForSaleSecuritiesDebtSecuritiesCurrent" },
     { taxonomy: "us-gaap", tag: "AvailableForSaleSecuritiesCurrent" },
@@ -155,6 +166,8 @@ const TAG_LISTS: Record<
     },
   ],
   debtCombined: [
+    { taxonomy: "us-gaap", tag: "DebtLongtermAndShorttermCombinedAmount" },
+    { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities" },
     { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligations" },
     { taxonomy: "us-gaap", tag: "LongTermDebt" },
     { taxonomy: "us-gaap", tag: "DebtAndCapitalLeaseObligations" },
@@ -164,14 +177,37 @@ const TAG_LISTS: Record<
   ],
   debtNoncurrent: [
     { taxonomy: "us-gaap", tag: "LongTermDebtNoncurrent" },
+    { taxonomy: "us-gaap", tag: "LongTermNotesPayable" },
+    { taxonomy: "us-gaap", tag: "SeniorLongTermNotes" },
+    { taxonomy: "us-gaap", tag: "ConvertibleLongTermNotesPayable" },
+    { taxonomy: "us-gaap", tag: "ConvertibleDebtNoncurrent" },
+    { taxonomy: "us-gaap", tag: "SeniorNotes" },
+    { taxonomy: "us-gaap", tag: "UnsecuredLongTermDebt" },
+    { taxonomy: "us-gaap", tag: "SecuredLongTermDebt" },
+    { taxonomy: "us-gaap", tag: "LoansPayable" },
+    { taxonomy: "us-gaap", tag: "LineOfCredit" },
+    { taxonomy: "ifrs-full", tag: "LongtermBorrowings" },
     { taxonomy: "ifrs-full", tag: "NoncurrentPortionOfNoncurrentBorrowings" },
+    { taxonomy: "ifrs-full", tag: "NoncurrentBorrowings" },
   ],
   debtCurrent: [
-    { taxonomy: "us-gaap", tag: "LongTermDebtCurrent" },
-    { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligationsCurrent" },
-    { taxonomy: "us-gaap", tag: "ShortTermBorrowings" },
     { taxonomy: "us-gaap", tag: "DebtCurrent" },
+    { taxonomy: "us-gaap", tag: "LongTermDebtAndCapitalLeaseObligationsCurrent" },
+    { taxonomy: "us-gaap", tag: "LongTermDebtCurrent" },
+    { taxonomy: "us-gaap", tag: "ShortTermBorrowings" },
+    { taxonomy: "us-gaap", tag: "NotesPayableCurrent" },
+    { taxonomy: "us-gaap", tag: "ConvertibleDebtCurrent" },
+    { taxonomy: "us-gaap", tag: "LinesOfCreditCurrent" },
     { taxonomy: "ifrs-full", tag: "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings" },
+    { taxonomy: "ifrs-full", tag: "CurrentPortionOfLongtermBorrowings" },
+    { taxonomy: "ifrs-full", tag: "ShorttermBorrowings" },
+    { taxonomy: "ifrs-full", tag: "CurrentBorrowings" },
+  ],
+  commercialPaper: [
+    { taxonomy: "us-gaap", tag: "CommercialPaper" },
+  ],
+  convertibleDebtNoncurrent: [
+    { taxonomy: "us-gaap", tag: "ConvertibleDebtNoncurrent" },
   ],
   sharesInstantBs: [
     { taxonomy: "us-gaap", tag: "CommonStockSharesOutstanding" },
@@ -192,6 +228,12 @@ function daysBetween(startIso: string, endIso: string): number {
   const e = Date.parse(endIso);
   if (!Number.isFinite(s) || !Number.isFinite(e)) return -1;
   return Math.round((e - s) / 86_400_000);
+}
+
+function isPlausibleEndDate(end: string, filed?: string): boolean {
+  if (!filed) return true;
+  const diff = daysBetween(filed, end);
+  return diff <= 7;
 }
 
 type SpanKind = "quarter" | "ytd6" | "ytd9" | "annual" | "other";
@@ -251,18 +293,18 @@ interface TaggedFact {
 }
 
 function isBetterFact(candidate: TaggedFact, current: TaggedFact): boolean {
-  // Primary rule: latest filed date wins (captures restatements/amendments)
-  if (candidate.entry.filed !== current.entry.filed) {
-    return candidate.entry.filed > current.entry.filed;
-  }
-  // Tie-breaker 1: amended filing wins
-  const candAmended = candidate.entry.form.endsWith("/A");
-  const currAmended = current.entry.form.endsWith("/A");
-  if (candAmended !== currAmended) return candAmended;
-  // Tie-breaker 2: higher-priority tag wins
+  // Primary rule: higher-priority tag wins so comparative cash-flow tags never overwrite balance-sheet totals
   if (candidate.priority !== current.priority) {
     return candidate.priority < current.priority;
   }
+  // Tie-breaker 1: latest filed date wins (captures restatements/amendments for the same tag)
+  if (candidate.entry.filed !== current.entry.filed) {
+    return candidate.entry.filed > current.entry.filed;
+  }
+  // Tie-breaker 2: amended filing wins
+  const candAmended = candidate.entry.form.endsWith("/A");
+  const currAmended = current.entry.form.endsWith("/A");
+  if (candAmended !== currAmended) return candAmended;
   return false;
 }
 
@@ -291,6 +333,8 @@ function collectInstantFacts(
       if (!ALLOWED_FORMS.has(r.form)) continue;
       if (r.start) continue;
       if (!r.end || typeof r.val !== "number" || !Number.isFinite(r.val)) continue;
+      if (!isPlausibleEndDate(r.end, r.filed)) continue;
+      if (unitType === "shares" && r.val <= 0) continue;
       const wrapped: TaggedFact = {
         entry: r,
         taxonomy: cand.taxonomy,
@@ -331,8 +375,10 @@ function collectDurationFacts(
   facts: SecCompanyFactsJson["facts"],
   candidates: TagCandidate[],
   unitKey: string,
+  options: { decumulate?: boolean } = {},
 ): DurationSeriesResult {
-  // Deduplicate by exact (start, end) keeping latest filed
+  const decumulate = options.decumulate !== false;
+  // Deduplicate by exact (start, end) keeping higher-priority tag, then latest filed
   const bestBySpan = new Map<string, TaggedFact>();
 
   candidates.forEach((cand, priority) => {
@@ -345,6 +391,8 @@ function collectDurationFacts(
       if (!r.start || !r.end || typeof r.val !== "number" || !Number.isFinite(r.val)) {
         continue;
       }
+      if (!isPlausibleEndDate(r.end, r.filed)) continue;
+      if (unitKey === "shares" && r.val <= 0) continue;
       const spanKey = `${r.start}|${r.end}`;
       const wrapped: TaggedFact = {
         entry: r,
@@ -382,7 +430,7 @@ function collectDurationFacts(
       unit: f.unit,
     };
 
-    if (kind === "annual") {
+    if (kind === "annual" && ANNUAL_FORMS.has(f.entry.form)) {
       const existing = annual.get(f.entry.end);
       if (!existing || prov.filed > existing.filed) {
         annual.set(f.entry.end, prov);
@@ -411,74 +459,76 @@ function collectDurationFacts(
 
   const decumulatedEnds = new Set<string>();
 
-  // De-cumulate YTD6 - Q1 -> Q2
-  for (const [start, ytd6List] of ytd6ByStart.entries()) {
-    const q1 = qByStart.get(start)?.[0];
-    if (!q1) continue;
-    for (const y6 of ytd6List) {
-      if (quarterly.has(y6.entry.end)) continue;
-      if (daysBetween(q1.entry.end, y6.entry.end) >= 70) {
-        quarterly.set(y6.entry.end, {
-          tag: y6.tag,
-          taxonomy: y6.taxonomy,
-          accn: y6.entry.accn,
-          form: y6.entry.form,
-          filed: y6.entry.filed,
-          start: q1.entry.end,
-          end: y6.entry.end,
-          val: y6.entry.val - q1.entry.val,
-          unit: y6.unit,
-          decumulatedFrom: [y6.entry.accn, q1.entry.accn],
-        });
-        decumulatedEnds.add(y6.entry.end);
+  if (decumulate) {
+    // De-cumulate YTD6 - Q1 -> Q2
+    for (const [start, ytd6List] of ytd6ByStart.entries()) {
+      const q1 = qByStart.get(start)?.[0];
+      if (!q1) continue;
+      for (const y6 of ytd6List) {
+        if (quarterly.has(y6.entry.end)) continue;
+        if (daysBetween(q1.entry.end, y6.entry.end) >= 70) {
+          quarterly.set(y6.entry.end, {
+            tag: y6.tag,
+            taxonomy: y6.taxonomy,
+            accn: y6.entry.accn,
+            form: y6.entry.form,
+            filed: y6.entry.filed,
+            start: q1.entry.end,
+            end: y6.entry.end,
+            val: y6.entry.val - q1.entry.val,
+            unit: y6.unit,
+            decumulatedFrom: [y6.entry.accn, q1.entry.accn],
+          });
+          decumulatedEnds.add(y6.entry.end);
+        }
       }
     }
-  }
 
-  // De-cumulate YTD9 - YTD6 -> Q3
-  for (const [start, ytd9List] of ytd9ByStart.entries()) {
-    const ytd6 = ytd6ByStart.get(start)?.[0];
-    if (!ytd6) continue;
-    for (const y9 of ytd9List) {
-      if (quarterly.has(y9.entry.end)) continue;
-      if (daysBetween(ytd6.entry.end, y9.entry.end) >= 70) {
-        quarterly.set(y9.entry.end, {
-          tag: y9.tag,
-          taxonomy: y9.taxonomy,
-          accn: y9.entry.accn,
-          form: y9.entry.form,
-          filed: y9.entry.filed,
-          start: ytd6.entry.end,
-          end: y9.entry.end,
-          val: y9.entry.val - ytd6.entry.val,
-          unit: y9.unit,
-          decumulatedFrom: [y9.entry.accn, ytd6.entry.accn],
-        });
-        decumulatedEnds.add(y9.entry.end);
+    // De-cumulate YTD9 - YTD6 -> Q3
+    for (const [start, ytd9List] of ytd9ByStart.entries()) {
+      const ytd6 = ytd6ByStart.get(start)?.[0];
+      if (!ytd6) continue;
+      for (const y9 of ytd9List) {
+        if (quarterly.has(y9.entry.end)) continue;
+        if (daysBetween(ytd6.entry.end, y9.entry.end) >= 70) {
+          quarterly.set(y9.entry.end, {
+            tag: y9.tag,
+            taxonomy: y9.taxonomy,
+            accn: y9.entry.accn,
+            form: y9.entry.form,
+            filed: y9.entry.filed,
+            start: ytd6.entry.end,
+            end: y9.entry.end,
+            val: y9.entry.val - ytd6.entry.val,
+            unit: y9.unit,
+            decumulatedFrom: [y9.entry.accn, ytd6.entry.accn],
+          });
+          decumulatedEnds.add(y9.entry.end);
+        }
       }
     }
-  }
 
-  // De-cumulate FY - YTD9 -> Q4
-  for (const [start, fyList] of annualByStart.entries()) {
-    const ytd9 = ytd9ByStart.get(start)?.[0];
-    if (!ytd9) continue;
-    for (const fy of fyList) {
-      if (quarterly.has(fy.entry.end)) continue;
-      if (daysBetween(ytd9.entry.end, fy.entry.end) >= 70) {
-        quarterly.set(fy.entry.end, {
-          tag: fy.tag,
-          taxonomy: fy.taxonomy,
-          accn: fy.entry.accn,
-          form: fy.entry.form,
-          filed: fy.entry.filed,
-          start: ytd9.entry.end,
-          end: fy.entry.end,
-          val: fy.entry.val - ytd9.entry.val,
-          unit: fy.unit,
-          decumulatedFrom: [fy.entry.accn, ytd9.entry.accn],
-        });
-        decumulatedEnds.add(fy.entry.end);
+    // De-cumulate FY - YTD9 -> Q4
+    for (const [start, fyList] of annualByStart.entries()) {
+      const ytd9 = ytd9ByStart.get(start)?.[0];
+      if (!ytd9) continue;
+      for (const fy of fyList) {
+        if (quarterly.has(fy.entry.end)) continue;
+        if (daysBetween(ytd9.entry.end, fy.entry.end) >= 70) {
+          quarterly.set(fy.entry.end, {
+            tag: fy.tag,
+            taxonomy: fy.taxonomy,
+            accn: fy.entry.accn,
+            form: fy.entry.form,
+            filed: fy.entry.filed,
+            start: ytd9.entry.end,
+            end: fy.entry.end,
+            val: fy.entry.val - ytd9.entry.val,
+            unit: fy.unit,
+            decumulatedFrom: [fy.entry.accn, ytd9.entry.accn],
+          });
+          decumulatedEnds.add(fy.entry.end);
+        }
       }
     }
   }
@@ -609,6 +659,7 @@ export function detectStockSplits(
     for (const r of rows) {
       if (!ALLOWED_FORMS.has(r.form)) continue;
       if (!r.end || !r.filed || typeof r.val !== "number" || !(r.val > 0)) continue;
+      if (!isPlausibleEndDate(r.end, r.filed)) continue;
       const spanKey = `${r.start ?? "INST"}|${r.end}`;
       const arr = bySpan.get(spanKey) ?? [];
       arr.push(r);
@@ -753,6 +804,13 @@ export function normalizeCompanyFacts(
   const debtCombined = collectInstantFacts(facts, TAG_LISTS.debtCombined, currency, "currency");
   const debtNoncurrent = collectInstantFacts(facts, TAG_LISTS.debtNoncurrent, currency, "currency");
   const debtCurrent = collectInstantFacts(facts, TAG_LISTS.debtCurrent, currency, "currency");
+  const commercialPaper = collectInstantFacts(facts, TAG_LISTS.commercialPaper, currency, "currency");
+  const convertibleDebtNoncurrent = collectInstantFacts(
+    facts,
+    TAG_LISTS.convertibleDebtNoncurrent,
+    currency,
+    "currency",
+  );
   const sharesInstantBs = collectInstantFacts(facts, TAG_LISTS.sharesInstantBs, currency, "shares");
   const sharesInstantCover = collectInstantFacts(
     facts,
@@ -760,11 +818,14 @@ export function normalizeCompanyFacts(
     currency,
     "shares",
   );
-  const sharesDuration = collectDurationFacts(facts, TAG_LISTS.sharesDuration, "shares");
+  const sharesDuration = collectDurationFacts(facts, TAG_LISTS.sharesDuration, "shares", {
+    decumulate: false,
+  });
 
   const buildPeriods = (
     periodType: PeriodType,
     limit: number,
+    allowCashOnlyFallback = false,
   ): NormalizedPeriod[] => {
     const endDates = new Set<string>();
     const addKeys = (m: Map<string, FactProvenance>) => {
@@ -779,9 +840,11 @@ export function normalizeCompanyFacts(
       addKeys(revenue.quarterly);
       addKeys(netIncome.quarterly);
       addKeys(ocf.quarterly);
-      // Include balance-sheet dates if company has cash/shares on 10-Q/10-K
-      if (endDates.size === 0) {
-        addKeys(cash);
+      // Include balance-sheet dates only for quarterly filers lacking duration metrics
+      if (endDates.size === 0 && allowCashOnlyFallback) {
+        for (const [k, prov] of cash.entries()) {
+          if (!ANNUAL_FORMS.has(prov.form)) endDates.add(k);
+        }
       }
     }
 
@@ -804,14 +867,46 @@ export function normalizeCompanyFacts(
       const debtCombP = findClosestInstant(debtCombined, end);
       const debtNcP = findClosestInstant(debtNoncurrent, end);
       const debtCurrP = findClosestInstant(debtCurrent, end);
+      const cpP = findClosestInstant(commercialPaper, end);
+      const convNcP = findClosestInstant(convertibleDebtNoncurrent, end);
 
+      const rawDurSharesP =
+        (periodType === "annual" ? sharesDuration.annual : sharesDuration.quarterly).get(end);
       const rawSharesP =
         findClosestInstant(sharesInstantBs, end, 7) ??
         findClosestCoverShares(sharesInstantCover, end) ??
-        (periodType === "annual" ? sharesDuration.annual : sharesDuration.quarterly).get(end);
-      const sharesP = rawSharesP
+        rawDurSharesP;
+      const adjDurSharesP = rawDurSharesP
+        ? applySplitAdjustment(rawDurSharesP, detectedSplits)
+        : undefined;
+      let sharesP = rawSharesP
         ? applySplitAdjustment(rawSharesP, detectedSplits)
         : undefined;
+      if (
+        sharesP &&
+        adjDurSharesP &&
+        sharesP.val > 0 &&
+        adjDurSharesP.val > 0 &&
+        (sharesP.tag === "CommonStockSharesOutstanding" ||
+          sharesP.tag === "NumberOfSharesOutstanding")
+      ) {
+        const ratio = adjDurSharesP.val / sharesP.val;
+        const matchingSplit = detectedSplits.find(
+          (s) =>
+            end < s.cutoffFiled &&
+            s.ratio > 1 &&
+            Math.abs(ratio - s.ratio) / s.ratio <= 0.05,
+        );
+        if (matchingSplit) {
+          const priorFactor = sharesP.splitAdjustedFactor ?? 1;
+          sharesP = {
+            ...sharesP,
+            val: sharesP.val * matchingSplit.ratio,
+            splitAdjustedFactor:
+              Math.round(priorFactor * matchingSplit.ratio * 1_000_000) / 1_000_000,
+          };
+        }
+      }
 
       if (revP) prov.revenue = revP;
       if (gpDirectP) prov.grossProfit = gpDirectP;
@@ -853,18 +948,29 @@ export function normalizeCompanyFacts(
       if (ocfP && fcfVal !== null) prov.freeCashFlow = ocfP;
 
       let debtVal: number | null = null;
-      if (debtNcP && debtCurrP) {
-        debtVal = debtNcP.val + debtCurrP.val;
-        prov.totalDebt = debtNcP;
-      } else if (debtCombP) {
+      let partsTotal: number | null = null;
+      if (debtNcP || debtCurrP || cpP) {
+        let nc = debtNcP?.val ?? 0;
+        if (debtNcP?.tag === "SeniorLongTermNotes" && convNcP && convNcP.val > 0) {
+          nc += convNcP.val;
+        }
+        let curr = debtCurrP?.val ?? 0;
+        if (
+          cpP &&
+          cpP.val > 0 &&
+          debtCurrP?.tag !== "DebtCurrent" &&
+          debtCurrP?.tag !== "ShortTermBorrowings"
+        ) {
+          curr += cpP.val;
+        }
+        partsTotal = nc + curr;
+      }
+      if (debtCombP && (partsTotal === null || debtCombP.val >= partsTotal * 0.99)) {
         debtVal = debtCombP.val;
         prov.totalDebt = debtCombP;
-      } else if (debtNcP) {
-        debtVal = debtNcP.val;
-        prov.totalDebt = debtNcP;
-      } else if (debtCurrP) {
-        debtVal = debtCurrP.val;
-        prov.totalDebt = debtCurrP;
+      } else if (partsTotal !== null) {
+        debtVal = partsTotal;
+        prov.totalDebt = debtNcP ?? debtCurrP ?? cpP;
       }
 
       const yearNum = Number.parseInt(end.slice(0, 4), 10);
@@ -900,11 +1006,18 @@ export function normalizeCompanyFacts(
     return periods;
   };
 
+  const annualPeriods = buildPeriods("annual", options.maxAnnual ?? 8);
+  const quarterlyPeriods = buildPeriods(
+    "quarterly",
+    options.maxQuarterly ?? 16,
+    annualPeriods.length === 0,
+  );
+
   return {
     currency,
     taxonomies,
     detectedSplits,
-    annual: buildPeriods("annual", options.maxAnnual ?? 8),
-    quarterly: buildPeriods("quarterly", options.maxQuarterly ?? 16),
+    annual: annualPeriods,
+    quarterly: quarterlyPeriods,
   };
 }

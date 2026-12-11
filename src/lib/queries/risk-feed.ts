@@ -7,7 +7,6 @@ import {
   ilike,
   inArray,
   isNotNull,
-  isNull,
   lt,
   lte,
   ne,
@@ -215,6 +214,8 @@ function getSnapshotPresetSpec(preset: RiskFeedParams["preset"]): {
     case "heavy_dilution":
       return {
         conditions: [
+          ne(companies.entityClass, "spac"),
+          ne(companies.entityClass, "financial"),
           eq(companyHealthSnapshots.possibleReverseSplit, false),
           isNotNull(companyHealthSnapshots.shareDilution1yPct),
           gte(companyHealthSnapshots.shareDilution1yPct, 5),
@@ -242,10 +243,8 @@ function getSnapshotPresetSpec(preset: RiskFeedParams["preset"]): {
           eq(companyHealthSnapshots.isCashFlowPositive, true),
           isNotNull(companyHealthSnapshots.netCashUsd),
           gte(companyHealthSnapshots.netCashUsd, 0),
-          or(
-            isNull(companyHealthSnapshots.debtToCashRatio),
-            lt(companyHealthSnapshots.debtToCashRatio, 0.35),
-          )!,
+          isNotNull(companyHealthSnapshots.debtToCashRatio),
+          lt(companyHealthSnapshots.debtToCashRatio, 0.35),
         ],
         orderBy: [desc(companyHealthSnapshots.netCashUsd), asc(companies.ticker)],
       };
@@ -253,6 +252,8 @@ function getSnapshotPresetSpec(preset: RiskFeedParams["preset"]): {
     case "buybacks":
       return {
         conditions: [
+          ne(companies.entityClass, "spac"),
+          ne(companies.entityClass, "financial"),
           eq(companyHealthSnapshots.possibleReverseSplit, false),
           isNotNull(companyHealthSnapshots.shareDilution1yPct),
           lte(companyHealthSnapshots.shareDilution1yPct, -1),

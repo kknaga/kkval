@@ -221,7 +221,58 @@ export async function fetchDailyFormIndex(
   const month = Number.parseInt(dateStr.slice(4, 6), 10);
   const qtr = Math.ceil(month / 3);
   const url = `https://www.sec.gov/Archives/edgar/daily-index/${year}/QTR${qtr}/form.${dateStr}.idx`;
-  return fetchSecText(url);
+  const res = await secFetch(url, {
+    accept: "text/plain,text/html,*/*",
+  });
+  if (res.status === 403 || res.status === 404) return null;
+  if (!res.ok) {
+    throw new Error(`SEC HTTP ${res.status} for ${url}`);
+  }
+  return await res.text();
+}
+
+export async function fetchRecentDailyFormIndexUrls(
+  count = 3,
+): Promise<string[]> {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const qtr = Math.floor(now.getUTCMonth() / 3) + 1;
+  const prevQtr = qtr === 1 ? 4 : qtr - 1;
+  const prevYear = qtr === 1 ? year - 1 : year;
+
+  const quarters: Array<{ year: number; qtr: number }> = [
+    { year, qtr },
+    { year: prevYear, qtr: prevQtr },
+  ];
+
+  const found: Array<{ date: string; url: string }> = [];
+  for (const q of quarters) {
+    if (found.length >= count) break;
+    const dirUrl = `https://www.sec.gov/Archives/edgar/daily-index/${q.year}/QTR${q.qtr}/index.json`;
+    try {
+      const dir = await fetchSecJson<{
+        directory?: { item?: Array<{ name?: string }> };
+      }>(dirUrl);
+      const items = dir?.directory?.item ?? [];
+      for (const item of items) {
+        const name = item.name ?? "";
+        const m = /^form\.(\d{8})\.idx$/i.exec(name);
+        if (m) {
+          found.push({
+            date: m[1],
+            url: `https://www.sec.gov/Archives/edgar/daily-index/${q.year}/QTR${q.qtr}/${name}`,
+          });
+        }
+      }
+    } catch {
+      // Fallback to next quarter / date loop
+    }
+  }
+
+  return found
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, count)
+    .map((x) => x.url);
 }
 
 export async function discoverLatestDera13fZipUrl(): Promise<string | null> {

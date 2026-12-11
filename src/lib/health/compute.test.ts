@@ -250,4 +250,89 @@ describe("computeHealthSnapshot", () => {
     });
     assert.equal(oldRev.possibleReverseSplit, false);
   });
+
+  it("enforces stale-quarter TTM guard, gapped-quarter guard, unknown debt null netCash, pre-IPO shell guard, and overdraft clamp", () => {
+    assert.equal(classifyEntity("3674", ["ifrs-full"], ["6-K"]), "foreign");
+    assert.equal(classifyEntity("6722", ["us-gaap"], ["10-K"]), "financial");
+
+    // 1. Stale quarters older than latest annual + unknown debt + negative liquidity + pre-IPO 1-share baseline
+    const res = computeHealthSnapshot({
+      cik: "0001999999",
+      ticker: "EDGE",
+      name: "Edge Case Corp",
+      sic: "7372",
+      taxonomies: ["us-gaap"],
+      forms: ["10-K", "10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", {
+          revenue: 500_000_000,
+          operatingCashFlow: -40_000_000,
+          freeCashFlow: -45_000_000,
+          totalLiquidity: -2_000_000,
+          totalDebt: null,
+          sharesOutstanding: 120_000_000,
+        }),
+        makePeriod("annual", "2024-12-31", {
+          revenue: 400_000_000,
+          operatingCashFlow: -30_000_000,
+          totalDebt: null,
+          sharesOutstanding: 1,
+        }),
+      ],
+      quarterly: [
+        makePeriod("quarterly", "2025-06-30", { revenue: 10_000_000, operatingCashFlow: -1_000_000, totalDebt: null }),
+        makePeriod("quarterly", "2025-03-31", { revenue: 10_000_000, operatingCashFlow: -1_000_000, totalDebt: null }),
+        makePeriod("quarterly", "2024-12-31", { revenue: 10_000_000, operatingCashFlow: -1_000_000, totalDebt: null }),
+        makePeriod("quarterly", "2024-09-30", { revenue: 10_000_000, operatingCashFlow: -1_000_000, totalDebt: null }),
+      ],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+
+    assert.equal(res.revenueTtmUsd, 500_000_000);
+    assert.equal(res.cashRunwayMonths, 0);
+    assert.equal(res.netCashUsd, null);
+    assert.equal(res.shareDilution1yPct, null);
+
+    // 2. Gapped 4 quarters (>330d span) fall back to annual; unknown FX rate returns null USD
+    const gapped = computeHealthSnapshot({
+      cik: "0001999998",
+      ticker: "GAP",
+      name: "Gapped Corp",
+      sic: "7372",
+      taxonomies: ["ifrs-full"],
+      forms: ["20-F"],
+      currency: "XYZ",
+      fxRatePerUsd: null,
+      annual: [
+        makePeriod("annual", "2025-12-31", {
+          currency: "XYZ",
+          revenue: 900_000_000,
+          totalLiquidity: 200_000_000,
+          totalDebt: 50_000_000,
+        }),
+      ],
+      quarterly: [
+        makePeriod("quarterly", "2026-09-30", { currency: "XYZ", revenue: 100_000_000 }),
+        makePeriod("quarterly", "2026-06-30", { currency: "XYZ", revenue: 100_000_000 }),
+        makePeriod("quarterly", "2025-06-30", { currency: "XYZ", revenue: 100_000_000 }),
+        makePeriod("quarterly", "2025-03-31", { currency: "XYZ", revenue: 100_000_000 }),
+      ],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(gapped.entityClass, "foreign");
+    assert.equal(gapped.revenueTtmNative, 900_000_000);
+    assert.equal(gapped.revenueTtmUsd, null);
+    assert.equal(gapped.totalLiquidityUsd, null);
+    assert.equal(gapped.netCashUsd, null);
+  });
 });

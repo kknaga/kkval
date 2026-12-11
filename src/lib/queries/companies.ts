@@ -416,6 +416,8 @@ export async function getScreenerResults(
           .where(
             and(
               eq(companies.isIndexable, true),
+              ne(companies.entityClass, "spac"),
+              ne(companies.entityClass, "financial"),
               eq(companyHealthSnapshots.possibleReverseSplit, false),
               isNotNull(companyHealthSnapshots.shareDilution1yPct),
               gte(companyHealthSnapshots.shareDilution1yPct, 5),
@@ -432,10 +434,8 @@ export async function getScreenerResults(
               ne(companies.entityClass, "financial"),
               eq(companyHealthSnapshots.isCashFlowPositive, true),
               gte(companyHealthSnapshots.netCashUsd, 0),
-              or(
-                sql`${companyHealthSnapshots.debtToCashRatio} IS NULL`,
-                lt(companyHealthSnapshots.debtToCashRatio, 0.35),
-              ),
+              isNotNull(companyHealthSnapshots.debtToCashRatio),
+              lt(companyHealthSnapshots.debtToCashRatio, 0.35),
             ),
           )
           .orderBy(desc(companyHealthSnapshots.netCashUsd))

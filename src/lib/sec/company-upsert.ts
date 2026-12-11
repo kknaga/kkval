@@ -66,6 +66,17 @@ function parseForm8kItems(raw: string | string[] | undefined): string[] {
     .filter(Boolean);
 }
 
+const PERIODIC_FILING_FORMS = new Set([
+  "10-K",
+  "10-K/A",
+  "10-Q",
+  "10-Q/A",
+  "20-F",
+  "20-F/A",
+  "40-F",
+  "40-F/A",
+]);
+
 export function extractRecentFilings(
   cik: string,
   sub: SecSubmissionsJson,
@@ -97,7 +108,9 @@ export function extractRecentFilings(
     .toISOString()
     .slice(0, 10);
 
-  const filings: NewRecentFilingRow[] = [];
+  const periodicFilings: NewRecentFilingRow[] = [];
+  const dilutionFilings: NewRecentFilingRow[] = [];
+  const otherFilings: NewRecentFilingRow[] = [];
   const formSet = new Set<string>();
   const form4Entries: Form4FilingRef[] = [];
   let offeringFilings12m = 0;
@@ -148,32 +161,48 @@ export function extractRecentFilings(
           : "8-K (Item 2.02)"
       : rawDescription || null;
 
-    if (
-      filings.length < limit &&
-      (isDilutionFiling ||
-        form === "10-K" ||
-        form === "10-K/A" ||
-        form === "10-Q" ||
-        form === "10-Q/A" ||
-        form === "20-F" ||
-        form === "40-F" ||
-        form === "8-K" ||
-        form === "8-K/A" ||
-        form === "4" ||
-        form === "144")
-    ) {
-      filings.push({
-        accn,
-        cik,
-        form,
-        filingDate,
-        reportDate: rec.reportDate?.[i] || null,
-        primaryDocument: primaryDocument || null,
-        description,
-        isDilutionFiling,
-      });
+    const isPeriodic = PERIODIC_FILING_FORMS.has(form);
+    const isAllowedOther =
+      form === "8-K" ||
+      form === "8-K/A" ||
+      form === "6-K" ||
+      form === "4" ||
+      form === "144";
+
+    if (!isPeriodic && !isDilutionFiling && !isAllowedOther) {
+      continue;
+    }
+
+    const row: NewRecentFilingRow = {
+      accn,
+      cik,
+      form,
+      filingDate,
+      reportDate: rec.reportDate?.[i] || null,
+      primaryDocument: primaryDocument || null,
+      description,
+      isDilutionFiling,
+    };
+
+    if (isPeriodic && periodicFilings.length < 12) {
+      periodicFilings.push(row);
+    } else if (isDilutionFiling && dilutionFilings.length < 20) {
+      dilutionFilings.push(row);
+    } else if (otherFilings.length < limit) {
+      otherFilings.push(row);
     }
   }
+
+  const byAccn = new Map<string, NewRecentFilingRow>();
+  for (const r of periodicFilings) byAccn.set(r.accn, r);
+  for (const r of dilutionFilings) byAccn.set(r.accn, r);
+  for (const r of otherFilings) {
+    if (byAccn.size >= limit) break;
+    if (!byAccn.has(r.accn)) byAccn.set(r.accn, r);
+  }
+  const filings = Array.from(byAccn.values()).sort((a, b) =>
+    b.filingDate.localeCompare(a.filingDate) || b.accn.localeCompare(a.accn),
+  );
 
   return {
     filings,
@@ -320,7 +349,10 @@ export async function upsertCompanyAndHealth(params: {
     : { currency: "USD", taxonomies: [], detectedSplits: [], annual: [], quarterly: [] };
 
   const periodsCount = normalized.annual.length + normalized.quarterly.length;
-  const ratePerUsd = params.fxRates.get(normalized.currency) ?? 1;
+  const ratePerUsd =
+    normalized.currency === "USD"
+      ? 1
+      : (params.fxRates.get(normalized.currency) ?? null);
 
   await db
     .insert(companies)
@@ -381,39 +413,15 @@ export async function upsertCompanyAndHealth(params: {
   }
 
   const allPeriods = [...normalized.annual, ...normalized.quarterly];
-  for (const p of allPeriods) {
-    await db
-      .insert(financialPeriods)
-      .values({
-        cik,
-        ...p,
-      })
-      .onConflictDoUpdate({
-        target: [
-          financialPeriods.cik,
-          financialPeriods.periodType,
-          financialPeriods.periodEnd,
-        ],
-        set: {
-          fiscalYear: p.fiscalYear,
-          fiscalPeriod: p.fiscalPeriod,
-          currency: p.currency,
-          revenue: p.revenue,
-          grossProfit: p.grossProfit,
-          operatingIncome: p.operatingIncome,
-          netIncome: p.netIncome,
-          cashAndEquivalents: p.cashAndEquivalents,
-          shortTermInvestments: p.shortTermInvestments,
-          totalLiquidity: p.totalLiquidity,
-          operatingCashFlow: p.operatingCashFlow,
-          capex: p.capex,
-          freeCashFlow: p.freeCashFlow,
-          totalDebt: p.totalDebt,
-          sharesOutstanding: p.sharesOutstanding,
-          isDecumulated: p.isDecumulated,
-          provenanceJson: p.provenanceJson,
-        },
-      });
+  if (params.facts) {
+    await db.transaction(async (tx) => {
+      await tx.delete(financialPeriods).where(eq(financialPeriods.cik, cik));
+      if (allPeriods.length > 0) {
+        await tx
+          .insert(financialPeriods)
+          .values(allPeriods.map((p) => ({ cik, ...p })));
+      }
+    });
   }
 
   const [insiderStats, instCount] = await Promise.all([

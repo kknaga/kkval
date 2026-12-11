@@ -486,4 +486,158 @@ describe("normalizeCompanyFacts", () => {
     assert.equal(revRes.detectedSplits.length, 1);
     assert.equal(revRes.detectedSplits[0].ratio, 0.025);
   });
+
+  it("does not de-cumulate weighted-average shares, rejects 10-Q TTM annuals and future typos, and respects tag priorities", () => {
+    const fixture: SecCompanyFactsJson = {
+      cik: 1326801,
+      facts: {
+        "us-gaap": {
+          RevenueFromContractWithCustomerExcludingAssessedTax: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 200_000_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+                // 10-Q 12M TTM span should NOT create a 2026-09-30 annual period
+                { start: "2025-10-01", end: "2026-09-30", val: 240_000_000_000, accn: "q3", form: "10-Q", filed: "2026-10-22" },
+                { start: "2026-07-01", end: "2026-09-30", val: 65_000_000_000, accn: "q3", form: "10-Q", filed: "2026-10-22" },
+                // Future-dated filer typo (end 2026-12-31 filed in June 2026) -> ignored
+                { start: "2026-01-01", end: "2026-12-31", val: 1_000_000, accn: "bad", form: "10-Q", filed: "2026-06-25" },
+              ],
+            },
+          },
+          WeightedAverageNumberOfSharesOutstandingBasic: {
+            units: {
+              shares: [
+                { start: "2025-01-01", end: "2025-09-30", val: 2_520_000_000, accn: "q3_25", form: "10-Q", filed: "2025-10-30" },
+                { start: "2025-01-01", end: "2025-12-31", val: 2_521_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          CashAndCashEquivalentsAtCarryingValue: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 15_570_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents: {
+            units: {
+              USD: [
+                // Filed later in 10-Q comparative cash flow statement; lower priority must NOT overwrite carrying cash
+                { end: "2025-12-31", val: 18_000_000_000, accn: "q3", form: "10-Q", filed: "2026-10-22" },
+              ],
+            },
+          },
+          ShortTermInvestments: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 44_820_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          MarketableSecuritiesCurrent: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 9_440_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          DebtLongtermAndShorttermCombinedAmount: {
+            units: {
+              USD: [
+                { end: "2026-09-30", val: 129_540_000_000, accn: "q3", form: "10-Q", filed: "2026-10-22" },
+              ],
+            },
+          },
+          LongTermDebtCurrent: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 9_910_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          LongTermDebtNoncurrent: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 68_210_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+          CommercialPaper: {
+            units: {
+              USD: [
+                { end: "2025-12-31", val: 2_000_000_000, accn: "k1", form: "10-K", filed: "2026-01-29" },
+              ],
+            },
+          },
+        },
+      },
+    };
+
+    const res = normalizeCompanyFacts(fixture);
+    // Only 2025-12-31 annual exists (neither 10-Q TTM 2026-09-30 nor future typo 2026-12-31)
+    assert.deepEqual(
+      res.annual.map((a) => a.periodEnd),
+      ["2025-12-31"],
+    );
+    // Q4 2025-12-31 must NOT get bogus 1M decumulated shares (2.521B - 2.520B)
+    assert.equal(
+      res.quarterly.find((q) => q.periodEnd === "2025-12-31")?.sharesOutstanding,
+      undefined,
+    );
+    const a2025 = res.annual[0];
+    assert.equal(a2025.cashAndEquivalents, 15_570_000_000);
+    assert.equal(a2025.shortTermInvestments, 44_820_000_000);
+    assert.equal(a2025.totalLiquidity, 60_390_000_000);
+    // Noncurrent (68.21B) + Current (9.91B) + CommercialPaper (2.0B) = 80.12B
+    assert.equal(a2025.totalDebt, 80_120_000_000);
+
+    const q2026 = res.quarterly.find((q) => q.periodEnd === "2026-09-30");
+    assert.equal(q2026?.totalDebt, 129_540_000_000);
+  });
+
+  it("adjusts unadjusted IFRS comparative balance-sheet shares after a forward split", () => {
+    const sonyLike: SecCompanyFactsJson = {
+      cik: 313838,
+      facts: {
+        "ifrs-full": {
+          Revenue: {
+            units: {
+              JPY: [
+                { start: "2023-04-01", end: "2024-03-31", val: 13_000_000_000_000, accn: "s1", form: "20-F", filed: "2024-06-25" },
+                { start: "2024-04-01", end: "2025-03-31", val: 12_950_000_000_000, accn: "s2", form: "20-F", filed: "2025-06-20" },
+              ],
+            },
+          },
+          NumberOfSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2024-03-31", val: 1_261_231_889, accn: "s2", form: "20-F", filed: "2025-06-20" },
+                { end: "2025-03-31", val: 6_149_810_645, accn: "s2", form: "20-F", filed: "2025-06-20" },
+              ],
+            },
+          },
+          WeightedAverageShares: {
+            units: {
+              shares: [
+                { start: "2023-04-01", end: "2024-03-31", val: 1_231_242_000, accn: "s1", form: "20-F", filed: "2024-06-25" },
+                { start: "2023-04-01", end: "2024-03-31", val: 6_156_210_000, accn: "s2", form: "20-F", filed: "2025-06-20" },
+                { start: "2024-04-01", end: "2025-03-31", val: 6_049_652_000, accn: "s2", form: "20-F", filed: "2025-06-20" },
+              ],
+            },
+          },
+        },
+      },
+    };
+
+    const res = normalizeCompanyFacts(sonyLike);
+    assert.equal(res.detectedSplits.length, 1);
+    assert.equal(res.detectedSplits[0].ratio, 5);
+    const byEnd = new Map(res.annual.map((a) => [a.periodEnd, a]));
+    assert.equal(byEnd.get("2025-03-31")?.sharesOutstanding, 6_149_810_645);
+    assert.equal(byEnd.get("2024-03-31")?.sharesOutstanding, 1_261_231_889 * 5);
+    assert.equal(
+      byEnd.get("2024-03-31")?.provenanceJson.sharesOutstanding?.splitAdjustedFactor,
+      5,
+    );
+  });
 });

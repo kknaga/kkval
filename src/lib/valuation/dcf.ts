@@ -276,26 +276,57 @@ export function computeDcfValuation(inputs: DcfInputs): DcfResult {
   };
 }
 
+function daysBetween(startIso: string, endIso: string): number {
+  const s = Date.parse(startIso);
+  const e = Date.parse(endIso);
+  if (!Number.isFinite(s) || !Number.isFinite(e)) return -1;
+  return Math.round((e - s) / 86_400_000);
+}
+
 function sumLatest4Periods(
   quarterly: FinancialPeriodRow[],
   annual: FinancialPeriodRow[],
   pick: (p: FinancialPeriodRow) => number | null,
 ): number | null {
-  const qVals = quarterly
-    .slice(0, 4)
-    .map(pick)
-    .filter((v): v is number => v !== null && Number.isFinite(v));
-  if (qVals.length === 4) {
-    return qVals.reduce((acc, v) => acc + v, 0);
+  const latestAnnual = annual.find((p) => {
+    const v = pick(p);
+    return v !== null && Number.isFinite(v);
+  });
+  const q4 = quarterly.slice(0, 4);
+  const q4Vals = q4
+    .map((p) => ({ end: p.periodEnd, val: pick(p) }))
+    .filter(
+      (x): x is { end: string; val: number } =>
+        x.val !== null && Number.isFinite(x.val),
+    );
+
+  if (q4.length === 4 && q4Vals.length === 4) {
+    const spanDays = daysBetween(q4[3].periodEnd, q4[0].periodEnd);
+    const isFreshVsAnnual =
+      !latestAnnual || q4[0].periodEnd >= latestAnnual.periodEnd;
+    if (isFreshVsAnnual && spanDays >= 240 && spanDays <= 330) {
+      return q4Vals.reduce((acc, x) => acc + x.val, 0);
+    }
   }
-  const latestAnnual = annual.find((p) => pick(p) !== null);
+
   if (latestAnnual) {
     return pick(latestAnnual);
   }
-  if (qVals.length > 0) {
-    const avg = qVals.reduce((a, b) => a + b, 0) / qVals.length;
+
+  if (q4Vals.length > 0) {
+    if (q4Vals.length >= 2) {
+      const spanDays = daysBetween(
+        q4Vals[q4Vals.length - 1].end,
+        q4Vals[0].end,
+      );
+      if (spanDays < 0 || spanDays > 330) {
+        return null;
+      }
+    }
+    const avg = q4Vals.reduce((a, b) => a + b.val, 0) / q4Vals.length;
     return avg * 4;
   }
+
   return null;
 }
 

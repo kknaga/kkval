@@ -39,14 +39,24 @@ async function tick() {
   console.log(`[kkval-worker] Starting nightly SEC pipeline for ${ymd}...`);
 
   try {
-    await runBulkIngestion();
-    await runDailyForm4Ingestion(3);
+    try {
+      await runBulkIngestion();
+    } catch (err) {
+      console.error("[kkval-worker] Bulk ingestion failed:", err);
+    }
+    try {
+      await runDailyForm4Ingestion(3);
+    } catch (err) {
+      console.error("[kkval-worker] Daily Form 4 ingestion failed:", err);
+    }
     if (dayOfWeek === 0) {
-      await runQuarterly13fIngestion();
+      try {
+        await runQuarterly13fIngestion();
+      } catch (err) {
+        console.error("[kkval-worker] Quarterly 13F ingestion failed:", err);
+      }
     }
     console.log(`[kkval-worker] Nightly SEC pipeline finished for ${ymd}.`);
-  } catch (err) {
-    console.error("[kkval-worker] Nightly pipeline failed:", err);
   } finally {
     running = false;
   }

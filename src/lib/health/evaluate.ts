@@ -10,7 +10,7 @@ export interface EvaluateHealthInput {
   totalLiquidityNative: number | null;
   latestDebtNative: number | null;
   ocfTtmNative: number | null;
-  fxRatePerUsd?: number;
+  fxRatePerUsd?: number | null;
   shareDilution1yPct: number | null;
   possibleReverseSplit: boolean;
   offeringFilings12m: number;
@@ -31,10 +31,15 @@ export interface EvaluatedHealthMetrics {
   verdict: HealthVerdict;
 }
 
-function toUsd(val: number | null, ratePerUsd: number): number | null {
+function toUsd(
+  val: number | null,
+  ratePerUsd: number | null | undefined,
+): number | null {
   if (val === null || !Number.isFinite(val)) return null;
-  const safeRate = ratePerUsd > 0 ? ratePerUsd : 1;
-  return val / safeRate;
+  if (ratePerUsd === null || ratePerUsd === undefined || !Number.isFinite(ratePerUsd) || ratePerUsd <= 0) {
+    return null;
+  }
+  return val / ratePerUsd;
 }
 
 /**
@@ -80,7 +85,10 @@ export function evaluateHealthMetrics(
         Number.isFinite(totalLiquidityNative) &&
         quarterlyBurnNative > 0
       ) {
-        cashRunwayMonths = totalLiquidityNative / (Math.abs(ocfTtmNative) / 12);
+        cashRunwayMonths = Math.max(
+          0,
+          totalLiquidityNative / (Math.abs(ocfTtmNative) / 12),
+        );
       }
     }
   }
@@ -97,13 +105,17 @@ export function evaluateHealthMetrics(
 
   const totalLiquidityUsd = toUsd(totalLiquidityNative, fxRatePerUsd);
   const latestDebtUsd = toUsd(latestDebtNative, fxRatePerUsd);
+  const hasKnownDebt =
+    latestDebtNative !== null && Number.isFinite(latestDebtNative);
   const netCashNative =
-    totalLiquidityNative !== null && Number.isFinite(totalLiquidityNative)
-      ? totalLiquidityNative - (latestDebtNative ?? 0)
+    totalLiquidityNative !== null &&
+    Number.isFinite(totalLiquidityNative) &&
+    hasKnownDebt
+      ? totalLiquidityNative - latestDebtNative
       : null;
   const netCashUsd =
-    totalLiquidityUsd !== null
-      ? totalLiquidityUsd - (latestDebtUsd ?? 0)
+    totalLiquidityUsd !== null && latestDebtUsd !== null
+      ? totalLiquidityUsd - latestDebtUsd
       : null;
 
   const warnings: HealthWarning[] = [];
