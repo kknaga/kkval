@@ -178,6 +178,7 @@ const TAG_LISTS: Record<
   debtNoncurrent: [
     { taxonomy: "us-gaap", tag: "LongTermDebtNoncurrent" },
     { taxonomy: "us-gaap", tag: "LongTermNotesPayable" },
+    { taxonomy: "us-gaap", tag: "LongTermNotesAndLoans" },
     { taxonomy: "us-gaap", tag: "SeniorLongTermNotes" },
     { taxonomy: "us-gaap", tag: "ConvertibleLongTermNotesPayable" },
     { taxonomy: "us-gaap", tag: "ConvertibleDebtNoncurrent" },
