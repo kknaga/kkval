@@ -246,14 +246,37 @@ function detectReverseSplit(
     const newer = withShares[i].sharesOutstanding!;
     const older = withShares[i + 1].sharesOutstanding!;
     const prevOlder = withShares[i + 2]?.sharesOutstanding;
-    // Ignore 1,000x / 1,000,000x XBRL unit-scaling typos
-    if (older / newer >= 500) continue;
-    // Ignore single-period sawtooth spikes (e.g. 55M -> 107M -> 55M)
+    const nextNewer = i > 0 ? withShares[i - 1].sharesOutstanding : undefined;
+    const invRatio = older / newer;
+    const isExact1Mx = invRatio >= 950_000 && invRatio <= 1_050_000;
+    const isExact1000x = invRatio >= 950 && invRatio <= 1050;
+    if (
+      isExact1Mx ||
+      (isExact1000x &&
+        (newer >= 10_000_000 ||
+          withShares.some(
+            (p, idx) =>
+              idx !== i &&
+              idx !== i + 1 &&
+              Math.abs(p.sharesOutstanding! - newer) / newer <= 0.5,
+          )))
+    ) {
+      continue;
+    }
+    // Ignore 1-period upward or downward sawtooth spikes (e.g. 24M -> 10k -> 24M or 55M -> 107M -> 55M)
     if (
       prevOlder !== undefined &&
       prevOlder !== null &&
       prevOlder > 0 &&
       Math.abs(newer - prevOlder) / prevOlder <= 0.35
+    ) {
+      continue;
+    }
+    if (
+      nextNewer !== undefined &&
+      nextNewer !== null &&
+      nextNewer > 0 &&
+      Math.abs(nextNewer - older) / older <= 0.35
     ) {
       continue;
     }
@@ -438,9 +461,14 @@ export function computeHealthSnapshot(
   if (latestShares?.sharesOutstanding) {
     const isShellOrScalingArtifact = (base: number, curr: number): boolean => {
       const ratio = curr / base;
+      const invRatio = base / curr;
       return (
         (base <= 100_000 && ratio >= 100) ||
-        (ratio >= 950 && ratio <= 1050)
+        (ratio >= 950 && ratio <= 1050) ||
+        (invRatio >= 950 && invRatio <= 1050) ||
+        (ratio >= 950_000 && ratio <= 1_050_000) ||
+        (invRatio >= 950_000 && invRatio <= 1_050_000) ||
+        invRatio >= 2.5
       );
     };
     const s1 = findShareComparison(allCombined, latestShares, 1);

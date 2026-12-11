@@ -386,6 +386,60 @@ describe("computeHealthSnapshot", () => {
     assert.equal(scalingTypo.possibleReverseSplit, false);
     assert.equal(scalingTypo.shareDilution1yPct, null);
 
+    // 3b. Downward 1000x unit-scaling typo (CPK-like: 23.65B -> 24.45M) must NOT flag reverse split or -99.9% buyback;
+    //     whereas a true 1:10000 reverse split (BOTY-like: 5.36B -> 556k) MUST flag possibleReverseSplit = true
+    const cpkDownwardTypo = computeHealthSnapshot({
+      cik: "0000019745",
+      ticker: "CPK",
+      name: "Chesapeake Utilities",
+      sic: "4923",
+      taxonomies: ["us-gaap"],
+      forms: ["10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", { sharesOutstanding: 23_389_000 }),
+        makePeriod("annual", "2024-12-31", { sharesOutstanding: 22_469_000 }),
+      ],
+      quarterly: [
+        makePeriod("quarterly", "2026-09-30", { sharesOutstanding: 24_448_944 }),
+        makePeriod("quarterly", "2025-12-31", { sharesOutstanding: 23_389_000 }),
+        makePeriod("quarterly", "2025-09-30", { sharesOutstanding: 23_650_684_000 }),
+      ],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(cpkDownwardTypo.possibleReverseSplit, false);
+    assert.equal(cpkDownwardTypo.shareDilution1yPct, null);
+
+    const botyReverseSplit = computeHealthSnapshot({
+      cik: "0001789999",
+      ticker: "BOTY",
+      name: "Microcap Corp",
+      sic: "7990",
+      taxonomies: ["us-gaap"],
+      forms: ["10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", { sharesOutstanding: 555_936 }),
+      ],
+      quarterly: [
+        makePeriod("quarterly", "2026-09-30", { sharesOutstanding: 2_112_936 }),
+        makePeriod("quarterly", "2025-12-31", { sharesOutstanding: 555_936 }),
+        makePeriod("quarterly", "2025-09-30", { sharesOutstanding: 5_361_510_636 }),
+      ],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(botyReverseSplit.possibleReverseSplit, true);
+
     // 4. 1-period sawtooth spike (55M -> 106.8M -> 54.7M) must NOT flag possibleReverseSplit;
     //    cross-tag ADS jump (66.8M -> 11.5B) returns null dilution; micro-revenue hides margin/growth;
     //    stale pre-2024 company returns isIndexable = false
