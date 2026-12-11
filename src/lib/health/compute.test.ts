@@ -385,5 +385,165 @@ describe("computeHealthSnapshot", () => {
     });
     assert.equal(scalingTypo.possibleReverseSplit, false);
     assert.equal(scalingTypo.shareDilution1yPct, null);
+
+    // 4. 1-period sawtooth spike (55M -> 106.8M -> 54.7M) must NOT flag possibleReverseSplit;
+    //    cross-tag ADS jump (66.8M -> 11.5B) returns null dilution; micro-revenue hides margin/growth;
+    //    stale pre-2024 company returns isIndexable = false
+    const sawtoothAndAds = computeHealthSnapshot({
+      cik: "0001999995",
+      ticker: "SAWT",
+      name: "Sawtooth Corp",
+      sic: "7372",
+      taxonomies: ["us-gaap"],
+      forms: ["10-Q"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2025-12-31", {
+          revenue: 500,
+          netIncome: -5_000_000,
+          operatingIncome: -4_500_000,
+          sharesOutstanding: 54_689_434,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "CommonStockSharesOutstanding",
+              taxonomy: "us-gaap",
+              accn: "a4",
+              form: "10-K",
+              filed: "2026-02-15",
+              end: "2025-12-31",
+              val: 54_689_434,
+              unit: "shares",
+            },
+          },
+        }),
+        makePeriod("annual", "2024-12-31", {
+          revenue: 100,
+          netIncome: -4_000_000,
+          sharesOutstanding: null,
+        }),
+      ],
+      quarterly: [
+        makePeriod("quarterly", "2026-09-30", {
+          revenue: 125,
+          netIncome: -1_000_000,
+          operatingIncome: -900_000,
+          sharesOutstanding: 11_543_296_014,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "EntityCommonStockSharesOutstanding",
+              taxonomy: "dei",
+              accn: "a1",
+              form: "20-F",
+              filed: "2026-10-31",
+              end: "2026-09-30",
+              val: 11_543_296_014,
+              unit: "shares",
+            },
+          },
+        }),
+        makePeriod("quarterly", "2026-06-30", {
+          revenue: 125,
+          netIncome: -1_000_000,
+          operatingIncome: -900_000,
+          sharesOutstanding: 55_535_089,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "CommonStockSharesOutstanding",
+              taxonomy: "us-gaap",
+              accn: "a2",
+              form: "10-Q",
+              filed: "2026-08-01",
+              end: "2026-06-30",
+              val: 55_535_089,
+              unit: "shares",
+            },
+          },
+        }),
+        makePeriod("quarterly", "2026-03-31", {
+          revenue: 125,
+          netIncome: -1_000_000,
+          operatingIncome: -900_000,
+          sharesOutstanding: 106_793_835,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "EntityCommonStockSharesOutstanding",
+              taxonomy: "dei",
+              accn: "a3",
+              form: "10-Q",
+              filed: "2026-05-01",
+              end: "2026-03-31",
+              val: 106_793_835,
+              unit: "shares",
+            },
+          },
+        }),
+        makePeriod("quarterly", "2025-12-31", {
+          revenue: 125,
+          netIncome: -1_000_000,
+          operatingIncome: -900_000,
+          sharesOutstanding: 54_689_434,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "CommonStockSharesOutstanding",
+              taxonomy: "us-gaap",
+              accn: "a4",
+              form: "10-K",
+              filed: "2026-02-15",
+              end: "2025-12-31",
+              val: 54_689_434,
+              unit: "shares",
+            },
+          },
+        }),
+        makePeriod("quarterly", "2025-09-30", {
+          sharesOutstanding: 66_853_000,
+          provenanceJson: {
+            sharesOutstanding: {
+              tag: "WeightedAverageShares",
+              taxonomy: "ifrs-full",
+              accn: "a5",
+              form: "20-F",
+              filed: "2025-10-31",
+              end: "2025-09-30",
+              val: 66_853_000,
+              unit: "shares",
+            },
+          },
+        }),
+      ],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(sawtoothAndAds.possibleReverseSplit, false);
+    assert.equal(sawtoothAndAds.shareDilution1yPct, null);
+    assert.equal(sawtoothAndAds.netMarginPct, null);
+    assert.equal(sawtoothAndAds.operatingMarginPct, null);
+    assert.equal(sawtoothAndAds.revenueGrowthYoyPct, null);
+
+    const zombie = computeHealthSnapshot({
+      cik: "0001123658",
+      ticker: "SNPMF",
+      name: "Delisted Co",
+      sic: "2911",
+      taxonomies: ["ifrs-full"],
+      forms: ["20-F"],
+      currency: "USD",
+      fxRatePerUsd: 1,
+      annual: [
+        makePeriod("annual", "2022-12-31", { revenue: 496_000_000_000 }),
+        makePeriod("annual", "2021-12-31", { revenue: 420_000_000_000 }),
+      ],
+      quarterly: [],
+      offeringFilings12m: 0,
+      insiderBuyCount90d: 0,
+      insiderSellCount90d: 0,
+      insiderNetBuy90dUsd: null,
+      topInstitutionalCount: 0,
+    });
+    assert.equal(zombie.isIndexable, false);
   });
 });

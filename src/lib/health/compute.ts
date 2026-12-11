@@ -180,24 +180,43 @@ function sumLatest4(
 
 function findShareComparison(
   periods: NormalizedPeriod[],
-  latestEnd: string,
+  latestPeriod: NormalizedPeriod,
   targetYearsAgo: number,
 ): number | null {
-  const latestTs = Date.parse(latestEnd);
-  if (!Number.isFinite(latestTs)) return null;
+  const latestTs = Date.parse(latestPeriod.periodEnd);
+  const latestVal = latestPeriod.sharesOutstanding;
+  if (!Number.isFinite(latestTs) || !latestVal || latestVal <= 0) return null;
+  const latestTag = latestPeriod.provenanceJson.sharesOutstanding?.tag;
   const targetTs = latestTs - targetYearsAgo * 365.25 * 86_400_000;
-  let best: { diff: number; val: number } | null = null;
+
+  let bestSameTag: { diff: number; val: number } | null = null;
+  let bestAny: { diff: number; val: number; tag?: string } | null = null;
+
   for (const p of periods) {
     if (p.sharesOutstanding === null || p.sharesOutstanding <= 0) continue;
     const ts = Date.parse(p.periodEnd);
     if (!Number.isFinite(ts)) continue;
     const diff = Math.abs(ts - targetTs);
-    // Must be within +/- 120 days of target lookback
-    if (diff <= 120 * 86_400_000 && (!best || diff < best.diff)) {
-      best = { diff, val: p.sharesOutstanding };
+    if (diff > 120 * 86_400_000) continue;
+
+    const pTag = p.provenanceJson.sharesOutstanding?.tag;
+    if (latestTag && pTag === latestTag) {
+      if (!bestSameTag || diff < bestSameTag.diff) {
+        bestSameTag = { diff, val: p.sharesOutstanding };
+      }
+    }
+    if (!bestAny || diff < bestAny.diff) {
+      bestAny = { diff, val: p.sharesOutstanding, tag: pTag };
     }
   }
-  return best?.val ?? null;
+
+  if (bestSameTag) return bestSameTag.val;
+  if (!bestAny) return null;
+  if (latestTag && bestAny.tag && latestTag !== bestAny.tag) {
+    const ratio = latestVal / bestAny.val;
+    if (ratio >= 20 || ratio <= 0.05) return null;
+  }
+  return bestAny.val;
 }
 
 function detectReverseSplit(
@@ -226,8 +245,29 @@ function detectReverseSplit(
     }
     const newer = withShares[i].sharesOutstanding!;
     const older = withShares[i + 1].sharesOutstanding!;
+    const prevOlder = withShares[i + 2]?.sharesOutstanding;
     // Ignore 1,000x / 1,000,000x XBRL unit-scaling typos
     if (older / newer >= 500) continue;
+    // Ignore single-period sawtooth spikes (e.g. 55M -> 107M -> 55M)
+    if (
+      prevOlder !== undefined &&
+      prevOlder !== null &&
+      prevOlder > 0 &&
+      Math.abs(newer - prevOlder) / prevOlder <= 0.35
+    ) {
+      continue;
+    }
+    // Ignore single-period cross-tag mismatch unless corroborated by the prior step
+    const newerTag = withShares[i].provenanceJson.sharesOutstanding?.tag;
+    const olderTag = withShares[i + 1].provenanceJson.sharesOutstanding?.tag;
+    if (
+      newerTag &&
+      olderTag &&
+      newerTag !== olderTag &&
+      (prevOlder === undefined || prevOlder === null || prevOlder < older * 0.7)
+    ) {
+      continue;
+    }
     // Abrupt >= 40% share drop in a single reporting step indicates a reverse split
     if ((newer - older) / older <= -0.4) {
       return true;
@@ -335,6 +375,13 @@ export function computeHealthSnapshot(
     (p) => p.operatingIncome,
   );
 
+  const revenueTtmUsd = toUsd(revenueTtmNative, input.fxRatePerUsd);
+  const MIN_MEANINGFUL_REVENUE_USD = 100_000;
+  const hasMeaningfulRevenueTtm =
+    revenueTtmUsd !== null
+      ? revenueTtmUsd >= MIN_MEANINGFUL_REVENUE_USD
+      : revenueTtmNative !== null && revenueTtmNative >= MIN_MEANINGFUL_REVENUE_USD;
+
   // Revenue YoY growth from latest 2 annual periods
   let revenueGrowthYoyPct: number | null = null;
   const revAnnuals = input.annual.filter(
@@ -343,16 +390,23 @@ export function computeHealthSnapshot(
   if (revAnnuals.length >= 2) {
     const curr = revAnnuals[0].revenue!;
     const prev = revAnnuals[1].revenue!;
-    revenueGrowthYoyPct = ((curr - prev) / Math.abs(prev)) * 100;
+    const prevUsd = toUsd(prev, input.fxRatePerUsd);
+    const hasMeaningfulPrev =
+      prevUsd !== null
+        ? prevUsd >= MIN_MEANINGFUL_REVENUE_USD
+        : prev >= MIN_MEANINGFUL_REVENUE_USD;
+    if (hasMeaningfulPrev) {
+      revenueGrowthYoyPct = ((curr - prev) / Math.abs(prev)) * 100;
+    }
   }
 
   // Margins & margin trend
   const netMarginPct =
-    revenueTtmNative && revenueTtmNative > 0 && netIncomeTtmNative !== null
+    hasMeaningfulRevenueTtm && revenueTtmNative && netIncomeTtmNative !== null
       ? (netIncomeTtmNative / revenueTtmNative) * 100
       : null;
   const operatingMarginPct =
-    revenueTtmNative && revenueTtmNative > 0 && opIncomeTtmNative !== null
+    hasMeaningfulRevenueTtm && revenueTtmNative && opIncomeTtmNative !== null
       ? (opIncomeTtmNative / revenueTtmNative) * 100
       : null;
 
@@ -389,7 +443,7 @@ export function computeHealthSnapshot(
         (ratio >= 950 && ratio <= 1050)
       );
     };
-    const s1 = findShareComparison(allCombined, latestShares.periodEnd, 1);
+    const s1 = findShareComparison(allCombined, latestShares, 1);
     if (
       s1 &&
       s1 > 0 &&
@@ -398,7 +452,7 @@ export function computeHealthSnapshot(
       shareDilution1yPct =
         ((latestShares.sharesOutstanding - s1) / s1) * 100;
     }
-    const s3 = findShareComparison(allCombined, latestShares.periodEnd, 3);
+    const s3 = findShareComparison(allCombined, latestShares, 3);
     if (
       s3 &&
       s3 > 0 &&
@@ -435,9 +489,14 @@ export function computeHealthSnapshot(
   const totalLiquidityUsd = toUsd(latestLiquidityNative, input.fxRatePerUsd);
   const quarterlyBurnUsd = toUsd(quarterlyBurnNative, input.fxRatePerUsd);
   const fcfTtmUsd = toUsd(fcfTtmNative, input.fxRatePerUsd);
-  const revenueTtmUsd = toUsd(revenueTtmNative, input.fxRatePerUsd);
 
-  // Indexability gate: exclude SPACs and thin shells lacking >=2 periods & core metrics
+  // Indexability gate: exclude SPACs, thin shells, and defunct/delisted issuers (>915d stale)
+  const MAX_INDEXABLE_PERIOD_AGE_DAYS = 915;
+  const latestPeriodTs = latest?.periodEnd ? Date.parse(latest.periodEnd) : NaN;
+  const isFresh =
+    Number.isFinite(latestPeriodTs) &&
+    Date.now() - latestPeriodTs <= MAX_INDEXABLE_PERIOD_AGE_DAYS * 86_400_000;
+
   const distinctPeriods = input.annual.length + input.quarterly.length;
   const hasCoreMetricCount = [
     revenueTtmNative !== null,
@@ -447,7 +506,10 @@ export function computeHealthSnapshot(
   ].filter(Boolean).length;
 
   const isIndexable =
-    entityClass !== "spac" && distinctPeriods >= 2 && hasCoreMetricCount >= 2;
+    entityClass !== "spac" &&
+    distinctPeriods >= 2 &&
+    hasCoreMetricCount >= 2 &&
+    isFresh;
 
   const latestPeriodProv =
     latest?.provenanceJson.revenue ??

@@ -572,6 +572,7 @@ export async function runDailyForm4Ingestion(
     let fetched = 0;
     let errors = 0;
     const subCache = new Map<string, SecSubmissionsJson | null>();
+    const touchedCiks = new Set<string>();
 
     for (const idxText of indexTexts) {
       const form4Rows = parseDailyFormIndexForForm4(idxText).filter((r) =>
@@ -602,11 +603,29 @@ export async function runDailyForm4Ingestion(
               .values(txs)
               .onConflictDoNothing();
             fetched += txs.length;
+            touchedCiks.add(row.cik);
           }
         } catch {
           errors++;
         }
       }
+    }
+
+    for (const cik of touchedCiks) {
+      const stats = await getInsiderStats90d(cik);
+      await db
+        .update(companyHealthSnapshots)
+        .set({
+          insiderBuyCount90d: stats.buyCount,
+          insiderSellCount90d: stats.sellCount,
+          insiderNetBuy90dUsd: stats.netBuyUsd,
+          summaryDataJson: sql`${companyHealthSnapshots.summaryDataJson} || jsonb_build_object(
+            'insiderBuyCount90d', ${stats.buyCount}::int,
+            'insiderSellCount90d', ${stats.sellCount}::int,
+            'insiderNetBuy90dUsd', ${stats.netBuyUsd}::double precision
+          )`,
+        })
+        .where(eq(companyHealthSnapshots.cik, cik));
     }
 
     await db
@@ -615,7 +634,10 @@ export async function runDailyForm4Ingestion(
         status: "completed",
         processedCount: fetched,
         errorCount: errors,
-        detailsJson: { indexCount: indexTexts.length },
+        detailsJson: {
+          indexCount: indexTexts.length,
+          snapshotsUpdated: touchedCiks.size,
+        },
         completedAt: new Date(),
       })
       .where(eq(ingestionRuns.id, run.id));

@@ -158,12 +158,22 @@ const TAG_LISTS: Record<
   capex: [
     { taxonomy: "us-gaap", tag: "PaymentsToAcquirePropertyPlantAndEquipment" },
     { taxonomy: "us-gaap", tag: "PaymentsToAcquireProductiveAssets" },
-    { taxonomy: "us-gaap", tag: "CapitalExpendituresIncurredButNotYetPaid" },
+    { taxonomy: "us-gaap", tag: "PaymentsToAcquireOtherPropertyPlantAndEquipment" },
+    { taxonomy: "us-gaap", tag: "PaymentsToAcquireOtherProductiveAssets" },
     { taxonomy: "us-gaap", tag: "PaymentsForCapitalImprovements" },
     {
       taxonomy: "ifrs-full",
       tag: "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
     },
+    {
+      taxonomy: "ifrs-full",
+      tag: "PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets",
+    },
+    {
+      taxonomy: "ifrs-full",
+      tag: "PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities",
+    },
+    { taxonomy: "ifrs-full", tag: "PurchaseOfPropertyPlantAndEquipment" },
   ],
   debtCombined: [
     { taxonomy: "us-gaap", tag: "DebtLongtermAndShorttermCombinedAmount" },
@@ -850,6 +860,60 @@ export function normalizeCompanyFacts(
     }
 
     const sortedEnds = Array.from(endDates).sort((a, b) => (a < b ? 1 : -1)).slice(0, limit);
+    type ShareSource = "bs" | "cover" | "dur";
+    const getShareFromSource = (
+      src: ShareSource,
+      endDate: string,
+    ): FactProvenance | undefined => {
+      if (src === "bs") return findClosestInstant(sharesInstantBs, endDate, 7);
+      if (src === "cover") return findClosestCoverShares(sharesInstantCover, endDate);
+      return (
+        periodType === "annual" ? sharesDuration.annual : sharesDuration.quarterly
+      ).get(endDate);
+    };
+
+    const sampleEnds = sortedEnds.slice(0, Math.min(8, sortedEnds.length));
+    const defaultSources: ShareSource[] = ["bs", "cover", "dur"];
+    const sourceStats = new Map<
+      ShareSource,
+      { hasLatest: boolean; count: number; prio: number }
+    >();
+    defaultSources.forEach((src, prio) => {
+      const hasLatest = Boolean(
+        sampleEnds[0] && getShareFromSource(src, sampleEnds[0]),
+      );
+      let count = 0;
+      for (const e of sampleEnds) {
+        if (getShareFromSource(src, e)) count++;
+      }
+      sourceStats.set(src, { hasLatest, count, prio });
+    });
+
+    let shareOrder: ShareSource[] = [...defaultSources];
+    const bsStat = sourceStats.get("bs")!;
+    const needsSwitch =
+      !bsStat.hasLatest ||
+      (sampleEnds.length > 0 && bsStat.count < sampleEnds.length * 0.5);
+    if (needsSwitch && sampleEnds.length > 0) {
+      const candidatesWithLatest = defaultSources
+        .filter((src) => sourceStats.get(src)!.hasLatest)
+        .sort((a, b) => {
+          const sa = sourceStats.get(a)!;
+          const sb = sourceStats.get(b)!;
+          if (sb.count !== sa.count) return sb.count - sa.count;
+          return sa.prio - sb.prio;
+        });
+      const bestSrc = candidatesWithLatest[0];
+      if (
+        bestSrc &&
+        bestSrc !== "bs" &&
+        (!bsStat.hasLatest ||
+          sourceStats.get(bestSrc)!.count >= sampleEnds.length * 0.75)
+      ) {
+        shareOrder = [bestSrc, ...defaultSources.filter((s) => s !== bestSrc)];
+      }
+    }
+
     const periods: NormalizedPeriod[] = [];
 
     for (const end of sortedEnds) {
@@ -873,10 +937,11 @@ export function normalizeCompanyFacts(
 
       const rawDurSharesP =
         (periodType === "annual" ? sharesDuration.annual : sharesDuration.quarterly).get(end);
-      const rawSharesP =
-        findClosestInstant(sharesInstantBs, end, 7) ??
-        findClosestCoverShares(sharesInstantCover, end) ??
-        rawDurSharesP;
+      let rawSharesP: FactProvenance | undefined;
+      for (const src of shareOrder) {
+        rawSharesP = getShareFromSource(src, end);
+        if (rawSharesP) break;
+      }
       const adjDurSharesP = rawDurSharesP
         ? applySplitAdjustment(rawDurSharesP, detectedSplits)
         : undefined;

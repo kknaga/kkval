@@ -674,4 +674,165 @@ describe("normalizeCompanyFacts", () => {
     const pbrRes = normalizeCompanyFacts(pbrLike);
     assert.equal(pbrRes.annual[0]?.sharesOutstanding, 7_442_231_382);
   });
+
+  it("extracts expanded US/IFRS cash CapEx tags, ignores unpaid accruals, and prefers consistent share series", () => {
+    // 1. VZ-like: CapitalExpendituresIncurredButNotYetPaid ignored; PaymentsToAcquireOtherProductiveAssets used
+    const vzLike: SecCompanyFactsJson = {
+      cik: 732712,
+      facts: {
+        "us-gaap": {
+          Revenues: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 135_000_000_000, accn: "v1", form: "10-K", filed: "2026-02-10" },
+              ],
+            },
+          },
+          NetCashProvidedByUsedInOperatingActivities: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 37_000_000_000, accn: "v1", form: "10-K", filed: "2026-02-10" },
+              ],
+            },
+          },
+          CapitalExpendituresIncurredButNotYetPaid: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 3_800_000_000, accn: "v1", form: "10-K", filed: "2026-02-10" },
+              ],
+            },
+          },
+          PaymentsToAcquireOtherProductiveAssets: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 17_000_000_000, accn: "v1", form: "10-K", filed: "2026-02-10" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const vzRes = normalizeCompanyFacts(vzLike);
+    assert.equal(vzRes.annual[0]?.capex, 17_000_000_000);
+    assert.equal(vzRes.annual[0]?.freeCashFlow, 20_000_000_000);
+
+    // 2. BP/SHEL-like IFRS CapEx tags
+    const bpShelLike: SecCompanyFactsJson = {
+      cik: 313807,
+      facts: {
+        "ifrs-full": {
+          Revenue: {
+            units: {
+              USD: [
+                { start: "2024-01-01", end: "2024-12-31", val: 190_000_000_000, accn: "b0", form: "20-F", filed: "2025-03-05" },
+                { start: "2025-01-01", end: "2025-12-31", val: 192_000_000_000, accn: "b1", form: "20-F", filed: "2026-03-05" },
+              ],
+            },
+          },
+          CashFlowsFromUsedInOperatingActivities: {
+            units: {
+              USD: [
+                { start: "2024-01-01", end: "2024-12-31", val: 25_000_000_000, accn: "b0", form: "20-F", filed: "2025-03-05" },
+                { start: "2025-01-01", end: "2025-12-31", val: 24_500_000_000, accn: "b1", form: "20-F", filed: "2026-03-05" },
+              ],
+            },
+          },
+          PurchaseOfPropertyPlantAndEquipmentIntangibleAssetsOtherThanGoodwillInvestmentPropertyAndOtherNoncurrentAssets: {
+            units: {
+              USD: [
+                { start: "2025-01-01", end: "2025-12-31", val: 13_200_000_000, accn: "b1", form: "20-F", filed: "2026-03-05" },
+              ],
+            },
+          },
+          PurchaseOfOtherLongtermAssetsClassifiedAsInvestingActivities: {
+            units: {
+              USD: [
+                { start: "2024-01-01", end: "2024-12-31", val: 18_950_000_000, accn: "b0", form: "20-F", filed: "2025-03-05" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const bpRes = normalizeCompanyFacts(bpShelLike);
+    assert.equal(bpRes.annual[0]?.capex, 13_200_000_000);
+    assert.equal(bpRes.annual[0]?.freeCashFlow, 11_300_000_000);
+    assert.equal(bpRes.annual[1]?.capex, 18_950_000_000);
+    assert.equal(bpRes.annual[1]?.freeCashFlow, 6_050_000_000);
+
+    // 3. RACE-like consistent share series: WeightedAverageShares covers latest + prior while NumberOfSharesOutstanding misses latest
+    const raceLike: SecCompanyFactsJson = {
+      cik: 1648416,
+      facts: {
+        "ifrs-full": {
+          Revenue: {
+            units: {
+              EUR: [
+                { start: "2024-01-01", end: "2024-12-31", val: 6_700_000_000, accn: "r1", form: "20-F", filed: "2025-02-20" },
+                { start: "2025-01-01", end: "2025-12-31", val: 7_100_000_000, accn: "r2", form: "20-F", filed: "2026-02-20" },
+              ],
+            },
+          },
+          NumberOfSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2024-12-31", val: 242_377_204, accn: "r1", form: "20-F", filed: "2025-02-20" },
+              ],
+            },
+          },
+          WeightedAverageShares: {
+            units: {
+              shares: [
+                { start: "2024-01-01", end: "2024-12-31", val: 179_743_000, accn: "r1", form: "20-F", filed: "2025-02-20" },
+                { start: "2025-01-01", end: "2025-12-31", val: 178_125_000, accn: "r2", form: "20-F", filed: "2026-02-20" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const raceRes = normalizeCompanyFacts(raceLike);
+    assert.equal(raceRes.annual[0]?.sharesOutstanding, 178_125_000);
+    assert.equal(raceRes.annual[1]?.sharesOutstanding, 179_743_000);
+
+    // 4. EMN-like consistent share series on quarterly periods: cover shares cover 100% while BS only covers annual
+    const emnLike: SecCompanyFactsJson = {
+      cik: 915389,
+      facts: {
+        "us-gaap": {
+          Revenues: {
+            units: {
+              USD: [
+                { start: "2025-10-01", end: "2025-12-31", val: 2_000_000_000, accn: "e1", form: "10-K", filed: "2026-02-13" },
+                { start: "2026-01-01", end: "2026-03-31", val: 2_100_000_000, accn: "e2", form: "10-Q", filed: "2026-05-01" },
+                { start: "2026-04-01", end: "2026-06-30", val: 2_200_000_000, accn: "e3", form: "10-Q", filed: "2026-07-31" },
+                { start: "2026-07-01", end: "2026-09-30", val: 2_300_000_000, accn: "e4", form: "10-Q", filed: "2026-10-30" },
+              ],
+            },
+          },
+          CommonStockSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2025-12-31", val: 223_938_047, accn: "e1", form: "10-K", filed: "2026-02-13" },
+              ],
+            },
+          },
+        },
+        dei: {
+          EntityCommonStockSharesOutstanding: {
+            units: {
+              shares: [
+                { end: "2026-01-31", val: 114_100_000, accn: "e1", form: "10-K", filed: "2026-02-13" },
+                { end: "2026-04-24", val: 114_349_960, accn: "e2", form: "10-Q", filed: "2026-05-01" },
+                { end: "2026-07-24", val: 114_377_421, accn: "e3", form: "10-Q", filed: "2026-07-31" },
+                { end: "2026-10-23", val: 114_380_456, accn: "e4", form: "10-Q", filed: "2026-10-30" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const emnRes = normalizeCompanyFacts(emnLike);
+    assert.ok(emnRes.quarterly.every((q) => (q.sharesOutstanding ?? 0) < 120_000_000));
+  });
 });
