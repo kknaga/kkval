@@ -1,0 +1,26 @@
+# kkval.com
+
+> kkval is a free stock financial-health checker for US-listed companies, built from public SEC EDGAR filings. Each company page summarises cash runway, share dilution, debt, Form 4 insider trading and Form 13F institutional holdings. It is for investors and researchers who want a quick read on whether a company looks financially sound before digging into the filings themselves. Data comes from SEC EDGAR (10-K, 10-Q, 20-F, 40-F, 6-K, Form 4 and Form 13F) and is refreshed nightly, with Form 4 insider filings ingested daily.
+
+The site covers roughly 10,400 US-listed tickers. It is free to use and needs no account. English pages have no URL prefix; the same pages are also available under /es, /ko, /pt, /ja, /zh-tw and /de prefixes. Everything on kkval.com is derived from public filings and is for information only. It is not investment advice.
+
+## Company pages
+
+- [Stock page pattern](https://kkval.com/stock/{TICKER}): Financial-health summary for one company, for example https://kkval.com/stock/AAPL. Covers cash runway, dilution, debt, insider conviction and institutional holdings.
+- [Home](https://kkval.com/): Search and browse covered companies.
+
+## Tools
+
+- [Valuation calculator](https://kkval.com/calculator): Interactive valuation calculator.
+- [Screener](https://kkval.com/screen): Screen companies by financial-health criteria. Individual screens live at https://kkval.com/screen/{slug}.
+- [Compare](https://kkval.com/compare): Compare two companies side by side. Individual comparisons live at https://kkval.com/compare/{pair}.
+- [Watchlist](https://kkval.com/watchlist): Keep a list of companies to follow.
+
+## About the data
+
+- [Methodology](https://kkval.com/methodology): How the cash runway, dilution, debt and insider conviction figures are calculated, including sector caveats for banks and similar companies.
+
+## Optional
+
+- [Privacy](https://kkval.com/privacy): Privacy policy.
+- [Terms](https://kkval.com/terms): Terms of use.
