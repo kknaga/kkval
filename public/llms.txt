@@ -1,26 +1,36 @@
 # kkval.com
 
-> kkval is a free stock financial-health checker for US-listed companies, built from public SEC EDGAR filings. Each company page summarises cash runway, share dilution, debt, Form 4 insider trading and Form 13F institutional holdings. It is for investors and researchers who want a quick read on whether a company looks financially sound before digging into the filings themselves. Data comes from SEC EDGAR (10-K, 10-Q, 20-F, 40-F, 6-K, Form 4 and Form 13F) and is refreshed nightly, with Form 4 insider filings ingested daily.
+> kkval (kkval.com) is a free stock financial-health and valuation checker for roughly 10,400 US-listed companies, built from public SEC EDGAR filings (10-K, 10-Q, 20-F, 40-F, 6-K, Form 4, and Form 13F). Each company page summarizes cash runway, share dilution, debt, Form 4 insider conviction, and Form 13F institutional holdings without an account.
 
-The site covers roughly 10,400 US-listed tickers. It is free to use and needs no account. English pages have no URL prefix; the same pages are also available under /es, /ko, /pt, /ja, /zh-tw and /de prefixes. Everything on kkval.com is derived from public filings and is for information only. It is not investment advice.
+Data cadence and disclaimers: Financial fundamentals refresh nightly from SEC EDGAR; Form 4 insider filings ingest daily. English pages have no URL prefix; localized versions are available under `/es`, `/ko`, `/pt`, `/ja`, `/zh-tw`, and `/de`. Everything on kkval.com is derived from public SEC filings for informational purposes only and is not investment advice. See Methodology for sector caveats (banks, insurers, REITs, and financial institutions).
 
-## Company pages
+## Main pages
 
-- [Stock page pattern](https://kkval.com/stock/{TICKER}): Financial-health summary for one company, for example https://kkval.com/stock/AAPL. Covers cash runway, dilution, debt, insider conviction and institutional holdings.
-- [Home](https://kkval.com/): Search and browse covered companies.
+- [Homepage](https://kkval.com/): Search covered US-listed stocks and browse financial-health highlights.
+- [Financial-health screener](https://kkval.com/screen): Filter companies by cash runway, share dilution, debt-to-cash, free cash flow, revenue growth, exchange, and insider activity.
+- [Valuation calculator](https://kkval.com/calculator): Interactive DCF valuation and sensitivity calculator pre-filled from SEC filings.
+- [Compare stocks](https://kkval.com/compare): Side-by-side financial-health comparison of two or more US-listed stocks.
+- [Methodology](https://kkval.com/methodology): Exact definitions, formulas, and sector caveats for cash runway, dilution, debt, and insider conviction scores.
 
-## Tools
+## Preset screens
 
-- [Valuation calculator](https://kkval.com/calculator): Interactive valuation calculator.
-- [Screener](https://kkval.com/screen): Screen companies by financial-health criteria. Individual screens live at https://kkval.com/screen/{slug}.
-- [Compare](https://kkval.com/compare): Compare two companies side by side. Individual comparisons live at https://kkval.com/compare/{pair}.
-- [Watchlist](https://kkval.com/watchlist): Keep a list of companies to follow.
+- [Small caps under 12 months cash](https://kkval.com/screen/small-caps-under-12-months-cash): Small-cap companies with less than 12 months of estimated cash runway.
+- [Highest share dilution small caps](https://kkval.com/screen/highest-share-dilution-small-caps): Small-cap stocks with the highest recent share count dilution.
+- [Cash-rich debt-free small caps](https://kkval.com/screen/cash-rich-debt-free-small-caps): Small-cap companies holding strong net cash with minimal or no debt.
+- [Recent insider buying small caps](https://kkval.com/screen/recent-insider-buying-small-caps): Small-cap stocks with net Form 4 insider buying.
+- [Positive free cash flow small caps](https://kkval.com/screen/positive-free-cash-flow-small-caps): Small-cap companies generating positive free cash flow.
+- [Foreign ADRs financial health](https://kkval.com/screen/foreign-adrs-financial-health): Financial-health metrics for US-listed foreign ADRs (20-F/40-F/6-K filers).
 
-## About the data
+## URL patterns
 
-- [Methodology](https://kkval.com/methodology): How the cash runway, dilution, debt and insider conviction figures are calculated, including sector caveats for banks and similar companies.
+- [Stock page](https://kkval.com/stock/{TICKER}): Full financial-health summary for one US-listed ticker (cash runway, dilution, debt, insider conviction, and institutional holdings). Example: https://kkval.com/stock/AAPL
+- [Stock comparison](https://kkval.com/compare/{TICKER1}-vs-{TICKER2}): Side-by-side comparison of two or more uppercase tickers joined by `-vs-`. Example: https://kkval.com/compare/AAPL-vs-MSFT
+- [Preset screen](https://kkval.com/screen/{slug}): Pre-configured financial-health screen (also supports `high-growth-profitable`, `share-buyback-leaders`, and `funded-biotech`).
+- [Localized pages](https://kkval.com/{locale}): Prefix any path with `es`, `ko`, `pt`, `ja`, `zh-tw`, or `de`. Example: https://kkval.com/ja/stock/AAPL
 
 ## Optional
 
+- [Watchlist](https://kkval.com/watchlist): Browser-local list of followed companies.
+- [XML Sitemap](https://kkval.com/sitemap.xml): Sitemap index of all covered US stock pages and screens.
 - [Privacy](https://kkval.com/privacy): Privacy policy.
 - [Terms](https://kkval.com/terms): Terms of use.
