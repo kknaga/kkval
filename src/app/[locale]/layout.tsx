@@ -64,6 +64,11 @@ export async function generateMetadata({
   return {
     metadataBase: new URL(SITE_URL),
     applicationName: "kkval.com",
+    verification: {
+      other: {
+        "naver-site-verification": "3cbdee332ca72d6ded9e8fca4945715aa67c6e54",
+      },
+    },
     title: {
       default: riskMessages.meta.siteTitle,
       template: "%s",
