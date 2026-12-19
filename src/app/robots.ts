@@ -111,7 +111,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/"],
+        disallow: ["/api/", "/*?*", "/screen/*", "/*/screen/*"],
       },
       {
         userAgent: BLOCKED_BOTS,
