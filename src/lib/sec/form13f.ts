@@ -173,6 +173,29 @@ export async function parseDera13fZip(
   // Aggregate by (quarterEnd, managerCik, cusip, putCall) in case a 13F splits across sub-managers
   const agg = new Map<string, Raw13fHolding>();
   let idxMap: Record<string, number> | null = null;
+  const MAX_AGG_SIZE = 400_000;
+  const pruneTopPerCusip = () => {
+    const byCusip = new Map<string, Array<[string, Raw13fHolding]>>();
+    for (const entry of agg.entries()) {
+      const c = entry[1].cusip;
+      let list = byCusip.get(c);
+      if (!list) {
+        list = [];
+        byCusip.set(c, list);
+      }
+      list.push(entry);
+    }
+    agg.clear();
+    for (const list of byCusip.values()) {
+      if (list.length > 30) {
+        list.sort((a, b) => (b[1].valueUsd ?? 0) - (a[1].valueUsd ?? 0));
+        list.length = 30;
+      }
+      for (const [k, v] of list) {
+        agg.set(k, v);
+      }
+    }
+  };
 
   await streamZipEntryLines(zipPath, "INFOTABLE.tsv", (line, lineIdx) => {
     const cols = parseTsvLine(line);
@@ -197,9 +220,11 @@ export async function parseDera13fZip(
     const sub = subMeta.get(accn);
     if (!sub) return;
 
+    const valueUsd = Number.parseFloat(cols[idxMap.value] ?? "");
+    if (!Number.isFinite(valueUsd) || valueUsd <= 0) return;
+
     const putCall = (cols[idxMap.putCall] ?? "").toUpperCase();
     const shares = Number.parseFloat(cols[idxMap.shares] ?? "");
-    const valueUsd = Number.parseFloat(cols[idxMap.value] ?? "");
     const managerName = managerNames.get(accn) ?? `Manager ${sub.managerCik}`;
 
     const key = `${sub.quarterEnd}|${sub.managerCik}|${cusip}|${putCall}`;
@@ -207,8 +232,7 @@ export async function parseDera13fZip(
     if (existing) {
       existing.shares =
         (existing.shares ?? 0) + (Number.isFinite(shares) ? shares : 0);
-      existing.valueUsd =
-        (existing.valueUsd ?? 0) + (Number.isFinite(valueUsd) ? valueUsd : 0);
+      existing.valueUsd = (existing.valueUsd ?? 0) + valueUsd;
     } else {
       agg.set(key, {
         quarterEnd: sub.quarterEnd,
@@ -216,12 +240,19 @@ export async function parseDera13fZip(
         managerName,
         cusip,
         shares: Number.isFinite(shares) ? shares : null,
-        valueUsd: Number.isFinite(valueUsd) ? valueUsd : null,
+        valueUsd,
         putCall,
         filingAccn: accn,
       });
+      if (agg.size >= MAX_AGG_SIZE) {
+        pruneTopPerCusip();
+      }
     }
   });
+
+  if (trackedCusips.size === 0 && agg.size > 100_000) {
+    pruneTopPerCusip();
+  }
 
   return Array.from(agg.values());
 }

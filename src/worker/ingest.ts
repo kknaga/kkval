@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import yauzl from "yauzl";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   companies,
+  cusipMap,
   companyHealthSnapshots,
   financialPeriods,
   ingestionRuns,
@@ -659,58 +660,105 @@ export async function runDailyForm4Ingestion(
 export async function runQuarterly13fIngestion(): Promise<{
   holdingsUpserted: number;
 }> {
-  const zipUrl = await discoverLatestDera13fZipUrl();
-  if (!zipUrl) {
-    throw new Error("Could not discover DERA 13F ZIP URL");
-  }
-  const cacheDir = getCacheDir();
-  const zipName = path.basename(new URL(zipUrl).pathname);
-  const zipPath = await downloadFileIfStale(
-    zipUrl,
-    path.join(cacheDir, zipName),
-    24 * 14,
-  );
+  const [run] = await db
+    .insert(ingestionRuns)
+    .values({ jobType: "13f", status: "running" })
+    .returning({ id: ingestionRuns.id });
 
-  // Parse all rows then resolve top CUSIPs via OpenFIGI for tracked companies
-  const allRows = await parseDera13fZip(zipPath, new Set());
-  const uniqueCusips = Array.from(new Set(allRows.map((r) => r.cusip)));
-  const cusipToCompany = await resolveCusipsViaOpenFigi(uniqueCusips);
-
-  // Group top 30 holdings per company by value
-  const byCik = new Map<string, typeof allRows>();
-  for (const r of allRows) {
-    const mapped = cusipToCompany.get(r.cusip);
-    if (!mapped?.cik) continue;
-    const arr = byCik.get(mapped.cik) ?? [];
-    arr.push(r);
-    byCik.set(mapped.cik, arr);
-  }
-
-  let holdingsUpserted = 0;
-  for (const [cik, list] of byCik.entries()) {
-    const top = list
-      .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0))
-      .slice(0, 30);
-    for (const h of top) {
-      await db
-        .insert(institutionalHoldings)
-        .values({
-          cik,
-          quarterEnd: h.quarterEnd,
-          managerCik: h.managerCik,
-          managerName: h.managerName,
-          cusip: h.cusip,
-          shares: h.shares,
-          valueUsd: h.valueUsd,
-          putCall: h.putCall,
-          filingAccn: h.filingAccn,
-        })
-        .onConflictDoNothing();
-      holdingsUpserted++;
+  try {
+    const zipUrl = await discoverLatestDera13fZipUrl();
+    if (!zipUrl) {
+      throw new Error("Could not discover DERA 13F ZIP URL");
     }
-  }
+    const cacheDir = getCacheDir();
+    const zipName = path.basename(new URL(zipUrl).pathname);
+    const zipPath = await downloadFileIfStale(
+      zipUrl,
+      path.join(cacheDir, zipName),
+      24 * 14,
+    );
 
-  // Ensure cache dir exists for future runs
-  fs.mkdirSync(cacheDir, { recursive: true });
-  return { holdingsUpserted };
+    // Filter INFOTABLE.tsv by mapped CUSIPs when available to keep memory bounded
+    const mappedRows = await db
+      .select({ cusip: cusipMap.cusip })
+      .from(cusipMap)
+      .where(isNotNull(cusipMap.cik));
+    const mappedSet = new Set(
+      mappedRows.map((r) => r.cusip.toUpperCase()).filter(Boolean),
+    );
+    const trackedCusips = mappedSet.size > 100 ? mappedSet : new Set<string>();
+    console.log(
+      `[ingest:13f] Parsing ${zipName} (trackedCusips=${trackedCusips.size})...`,
+    );
+
+    const allRows = await parseDera13fZip(zipPath, trackedCusips);
+    const uniqueCusips = Array.from(new Set(allRows.map((r) => r.cusip)));
+    const cusipToCompany = await resolveCusipsViaOpenFigi(uniqueCusips);
+
+    // Group top 30 holdings per company by value
+    const byCik = new Map<string, typeof allRows>();
+    for (const r of allRows) {
+      const mapped = cusipToCompany.get(r.cusip);
+      if (!mapped?.cik) continue;
+      const arr = byCik.get(mapped.cik) ?? [];
+      arr.push(r);
+      byCik.set(mapped.cik, arr);
+    }
+
+    let holdingsUpserted = 0;
+    for (const [cik, list] of byCik.entries()) {
+      const top = list
+        .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0))
+        .slice(0, 30);
+      for (const h of top) {
+        await db
+          .insert(institutionalHoldings)
+          .values({
+            cik,
+            quarterEnd: h.quarterEnd,
+            managerCik: h.managerCik,
+            managerName: h.managerName,
+            cusip: h.cusip,
+            shares: h.shares,
+            valueUsd: h.valueUsd,
+            putCall: h.putCall,
+            filingAccn: h.filingAccn,
+          })
+          .onConflictDoNothing();
+        holdingsUpserted++;
+      }
+    }
+
+    await db
+      .update(ingestionRuns)
+      .set({
+        status: "completed",
+        processedCount: holdingsUpserted,
+        errorCount: 0,
+        detailsJson: {
+          zipName,
+          trackedCusips: trackedCusips.size,
+          parsedRows: allRows.length,
+        },
+        completedAt: new Date(),
+      })
+      .where(eq(ingestionRuns.id, run.id));
+
+    // Ensure cache dir exists for future runs
+    fs.mkdirSync(cacheDir, { recursive: true });
+    return { holdingsUpserted };
+  } catch (err) {
+    await db
+      .update(ingestionRuns)
+      .set({
+        status: "failed",
+        errorCount: 1,
+        detailsJson: {
+          error: err instanceof Error ? err.message : String(err),
+        },
+        completedAt: new Date(),
+      })
+      .where(eq(ingestionRuns.id, run.id));
+    throw err;
+  }
 }
