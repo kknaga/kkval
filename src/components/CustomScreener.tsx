@@ -3,16 +3,20 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Link2,
-  RotateCcw,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
+import {
+  FinderAccordion,
+  FinderDesktopSidebar,
+  FinderRailToggleButton,
+  FinderSidebarHeader,
+  FinderWorkspace,
+  useFinderSidebarLayout,
+} from "@/components/finder/FinderShell";
 import type { EntityClass, HealthVerdict, MarginTrend } from "@/db/schema";
 import { cleanCompanyName } from "@/lib/format-stake-pct";
 import { formatMessage } from "@/lib/i18n/format-message";
@@ -30,7 +34,6 @@ import {
   ALL_PRESET_IDS,
   applyScreenerPreset,
   countActiveScreenerFilters,
-  countAdvancedScreenerFilters,
   DEFAULT_SCREENER_FILTERS,
   defaultSortDirForScreener,
   detectMatchingPreset,
@@ -127,11 +130,61 @@ export function CustomScreener({
   const [filters, setFilters] = useState<CustomScreenerFilters>(initialFilters);
   const [data, setData] = useState<CustomScreenerResponse>(initialData);
   const [isLoading, setIsLoading] = useState(false);
-  const [filtersExpanded, setFiltersExpanded] = useState(true);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [selectedTickers, setSelectedTickers] = useState<string[]>([]);
   const [liveStatus, setLiveStatus] = useState("");
   const [debounceToken, setDebounceToken] = useState<"immediate" | "debounced">("immediate");
+  const [openGroups, setOpenGroups] = useState({
+    quick: true,
+    company: true,
+    cash: true,
+    dilution: false,
+    growth: false,
+  });
+
+  const sidebarLayout = useFinderSidebarLayout({
+    storageKey: "kkval_screen_sidebar_collapsed",
+  });
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const dilutionActiveCount =
+    (filters.dilutionMin !== null || filters.dilutionMax !== null ? 1 : 0) +
+    (filters.debtCashMax !== null ? 1 : 0) +
+    (filters.offeringsMax !== null ? 1 : 0);
+  const growthActiveCount =
+    (filters.revenueMinM !== null ? 1 : 0) +
+    (filters.fcfMinM !== null ? 1 : 0) +
+    (filters.revGrowthMin !== null ? 1 : 0) +
+    (filters.netMarginMin !== null ? 1 : 0) +
+    (filters.marginTrend !== "all" ? 1 : 0) +
+    (filters.insiderActivity !== "all" ? 1 : 0) +
+    (filters.minInstitutions !== null ? 1 : 0);
+
+  const [prevSecondaryActive, setPrevSecondaryActive] = useState({
+    dilution: false,
+    growth: false,
+  });
+  const dilutionNowActive = dilutionActiveCount > 0;
+  const growthNowActive = growthActiveCount > 0;
+  if (
+    dilutionNowActive !== prevSecondaryActive.dilution ||
+    growthNowActive !== prevSecondaryActive.growth
+  ) {
+    setPrevSecondaryActive({
+      dilution: dilutionNowActive,
+      growth: growthNowActive,
+    });
+    if (
+      (dilutionNowActive && !prevSecondaryActive.dilution) ||
+      (growthNowActive && !prevSecondaryActive.growth)
+    ) {
+      setOpenGroups((prev) => ({
+        ...prev,
+        dilution:
+          prev.dilution || (dilutionNowActive && !prevSecondaryActive.dilution),
+        growth: prev.growth || (growthNowActive && !prevSecondaryActive.growth),
+      }));
+    }
+  }
 
   const didMountRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
@@ -150,10 +203,6 @@ export function CustomScreener({
   );
   const activeCount = useMemo(
     () => countActiveScreenerFilters(filters),
-    [filters],
-  );
-  const advancedCount = useMemo(
-    () => countAdvancedScreenerFilters(filters),
     [filters],
   );
 
@@ -259,11 +308,38 @@ export function CustomScreener({
 
   function copyShareLink() {
     if (typeof window === "undefined") return;
-    navigator.clipboard?.writeText(window.location.href).then(() => {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 1800);
-    });
+    navigator.clipboard?.writeText(window.location.href).catch(() => {});
   }
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.key === "/") {
+        e.preventDefault();
+        if (sidebarLayout.isDesktopCollapsed) {
+          sidebarLayout.toggleDesktopSidebar();
+          requestAnimationFrame(() => searchInputRef.current?.focus());
+        } else {
+          searchInputRef.current?.focus();
+        }
+      } else if (e.key === "\\") {
+        e.preventDefault();
+        sidebarLayout.toggleDesktopSidebar();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarLayout]);
 
   function toggleCompareTicker(ticker: string) {
     const upper = ticker.toUpperCase();
@@ -1162,299 +1238,939 @@ export function CustomScreener({
     );
   }
 
+  const quickTogglePills = [
+    {
+      label: screenMsg.quickPositiveFcf,
+      active: filters.fcfMinM !== null && filters.fcfMinM > 0,
+      onClick: () =>
+        updateFilters((p) => ({
+          ...p,
+          fcfMinM: p.fcfMinM !== null && p.fcfMinM > 0 ? null : 0.001,
+          page: 1,
+        })),
+    },
+    {
+      label: screenMsg.quickNetCash,
+      active: filters.netCashPositive,
+      onClick: () =>
+        updateFilters((p) => ({
+          ...p,
+          netCashPositive: !p.netCashPositive,
+          page: 1,
+        })),
+    },
+    {
+      label: screenMsg.quickInsiderBuys,
+      active: filters.insiderActivity === "net_buying",
+      onClick: () =>
+        updateFilters((p) => ({
+          ...p,
+          insiderActivity:
+            p.insiderActivity === "net_buying" ? "all" : "net_buying",
+          page: 1,
+        })),
+    },
+    {
+      label: screenMsg.quickNoOfferings,
+      active: filters.offeringsMax === 0,
+      onClick: () =>
+        updateFilters((p) => ({
+          ...p,
+          offeringsMax: p.offeringsMax === 0 ? null : 0,
+          page: 1,
+        })),
+    },
+    {
+      label: screenMsg.quickExcludeSplits,
+      active: filters.excludeReverseSplit,
+      onClick: () =>
+        updateFilters((p) => ({
+          ...p,
+          excludeReverseSplit: !p.excludeReverseSplit,
+          page: 1,
+        })),
+    },
+  ];
+
+  const companyActiveCount =
+    filters.verdicts.length +
+    filters.entityClasses.length +
+    (filters.exchange ? 1 : 0);
+  const cashActiveCount =
+    (filters.cashFlow !== "all" ? 1 : 0) +
+    (filters.runwayMin !== null || filters.runwayMax !== null ? 1 : 0) +
+    (filters.liquidityMinM !== null || filters.liquidityMaxM !== null ? 1 : 0);
+
+  function renderQuickToggles() {
+    return (
+      <div className="flex flex-wrap gap-1.5">
+        {quickTogglePills.map((pill) => (
+          <button
+            key={pill.label}
+            type="button"
+            aria-pressed={pill.active}
+            onClick={pill.onClick}
+            className={`min-h-7 cursor-pointer rounded border px-2 py-1 text-[11.5px] font-medium transition-colors ${
+              pill.active
+                ? "border-bull-border bg-bull-bg font-semibold text-bull"
+                : "border-rule bg-page text-muted hover:border-rule-strong hover:text-ink"
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  function renderSidebarAccordions(idPrefix: string) {
+    return (
+      <div className="divide-y divide-rule">
+        <FinderAccordion
+          title={screenMsg.presetsLabel}
+          open={openGroups.quick}
+          onToggle={() => setOpenGroups((p) => ({ ...p, quick: !p.quick }))}
+          activeCount={quickTogglePills.filter((p) => p.active).length}
+        >
+          {renderQuickToggles()}
+        </FinderAccordion>
+
+        <FinderAccordion
+          title={screenMsg.groupCompany}
+          open={openGroups.company}
+          onToggle={() => setOpenGroups((p) => ({ ...p, company: !p.company }))}
+          activeCount={companyActiveCount}
+        >
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-ink">
+              {screenMsg.colVerdict}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SELECTABLE_VERDICTS.map((v) => {
+                const active = filters.verdicts.includes(v);
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      updateFilters((p) => ({
+                        ...p,
+                        verdicts: toggleArrayValue(p.verdicts, v),
+                        page: 1,
+                      }))
+                    }
+                    className={`min-h-7 cursor-pointer rounded border px-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-bull bg-bull-bg font-semibold text-bull"
+                        : "border-rule bg-page text-muted hover:text-ink"
+                    }`}
+                  >
+                    {verdictMsg[v]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-ink">
+              {screenMsg.sectorType}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {SELECTABLE_CLASSES.map((ec) => {
+                const active = filters.entityClasses.includes(ec);
+                return (
+                  <button
+                    key={ec}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      updateFilters((p) => ({
+                        ...p,
+                        entityClasses: toggleArrayValue(p.entityClasses, ec),
+                        page: 1,
+                      }))
+                    }
+                    className={`min-h-7 cursor-pointer rounded border px-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-bull bg-bull-bg font-semibold text-bull"
+                        : "border-rule bg-page text-muted hover:text-ink"
+                    }`}
+                  >
+                    {entityClassMsg[ec]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label
+              htmlFor={`${idPrefix}-${exchangeSelectId}`}
+              className="block text-xs font-semibold text-ink"
+            >
+              {screenMsg.exchangeLabel}
+            </label>
+            <select
+              id={`${idPrefix}-${exchangeSelectId}`}
+              value={filters.exchange}
+              onChange={(e) =>
+                updateFilters((p) => ({
+                  ...p,
+                  exchange: e.target.value as ScreenerExchangeFilter,
+                  page: 1,
+                }))
+              }
+              className="kk-select h-8 w-full px-2.5 text-xs font-medium"
+            >
+              {EXCHANGE_OPTIONS.map((ex) => (
+                <option key={ex || "all"} value={ex}>
+                  {ex || screenMsg.allExchanges}
+                </option>
+              ))}
+            </select>
+          </div>
+        </FinderAccordion>
+
+        <FinderAccordion
+          title={screenMsg.groupCash}
+          open={openGroups.cash}
+          onToggle={() => setOpenGroups((p) => ({ ...p, cash: !p.cash }))}
+          activeCount={cashActiveCount}
+        >
+          <div>
+            <div className="mb-1.5 text-xs font-semibold text-ink">
+              {screenMsg.cashFlowFilter}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  ["all", screenMsg.cashFlowAll],
+                  ["positive", cashFlowPositiveLabel],
+                  ["burning", screenMsg.cashFlowBurning],
+                ] as Array<[ScreenerCashFlowFilter, string]>
+              ).map(([val, label]) => {
+                const active = filters.cashFlow === val;
+                return (
+                  <button
+                    key={val}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      updateFilters((p) => ({ ...p, cashFlow: val, page: 1 }))
+                    }
+                    className={`min-h-7 cursor-pointer rounded border px-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-bull bg-bull-bg font-semibold text-bull"
+                        : "border-rule bg-page text-muted hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-ink">
+                {screenMsg.runwayMonths}
+              </span>
+              <div className="flex gap-1">
+                {[
+                  { label: "<12m", min: null, max: 12 },
+                  { label: "12m+", min: 12, max: null },
+                  { label: "24m+", min: 24, max: null },
+                ].map((q) => {
+                  const active =
+                    filters.runwayMin === q.min && filters.runwayMax === q.max;
+                  return (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={() =>
+                        updateFilters((p) => ({
+                          ...p,
+                          runwayMin: active ? null : q.min,
+                          runwayMax: active ? null : q.max,
+                          page: 1,
+                        }))
+                      }
+                      className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        active
+                          ? "border-bull bg-bull-bg text-bull"
+                          : "border-rule bg-page text-muted hover:text-ink"
+                      }`}
+                    >
+                      {q.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.runwayMonths} ${screenMsg.minPlaceholder}`}
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.runwayMin)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      runwayMin: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.runwayMonths} ${screenMsg.maxPlaceholder}`}
+                placeholder={screenMsg.maxPlaceholder}
+                value={formatNumInput(filters.runwayMax)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      runwayMax: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-ink">
+              {screenMsg.liquidityM}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.liquidityM} ${screenMsg.minPlaceholder}`}
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.liquidityMinM)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      liquidityMinM: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.liquidityM} ${screenMsg.maxPlaceholder}`}
+                placeholder={screenMsg.maxPlaceholder}
+                value={formatNumInput(filters.liquidityMaxM)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      liquidityMaxM: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+          </div>
+        </FinderAccordion>
+
+        <FinderAccordion
+          title={screenMsg.groupDilution}
+          open={openGroups.dilution}
+          onToggle={() =>
+            setOpenGroups((p) => ({ ...p, dilution: !p.dilution }))
+          }
+          activeCount={dilutionActiveCount}
+        >
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-xs font-semibold text-ink">
+                {screenMsg.dilution1yPct}
+              </span>
+              <div className="flex gap-1">
+                {[
+                  { label: "≤0%", min: null, max: 0 },
+                  { label: "≤5%", min: null, max: 5 },
+                  { label: "20%+", min: 20, max: null },
+                ].map((q) => {
+                  const active =
+                    filters.dilutionMin === q.min &&
+                    filters.dilutionMax === q.max;
+                  return (
+                    <button
+                      key={q.label}
+                      type="button"
+                      onClick={() =>
+                        updateFilters((p) => ({
+                          ...p,
+                          dilutionMin: active ? null : q.min,
+                          dilutionMax: active ? null : q.max,
+                          page: 1,
+                        }))
+                      }
+                      className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        active
+                          ? "border-bull bg-bull-bg text-bull"
+                          : "border-rule bg-page text-muted hover:text-ink"
+                      }`}
+                    >
+                      {q.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.dilution1yPct} ${screenMsg.minPlaceholder}`}
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.dilutionMin)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      dilutionMin: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+              <input
+                type="number"
+                inputMode="decimal"
+                aria-label={`${screenMsg.dilution1yPct} ${screenMsg.maxPlaceholder}`}
+                placeholder={screenMsg.maxPlaceholder}
+                value={formatNumInput(filters.dilutionMax)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      dilutionMax: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <label
+                htmlFor={`${idPrefix}-debt-max`}
+                className="text-xs font-semibold text-ink"
+              >
+                {screenMsg.maxDebtCash}
+              </label>
+              <div className="flex gap-1">
+                {[0.35, 1, 2].map((val) => {
+                  const active = filters.debtCashMax === val;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() =>
+                        updateFilters((p) => ({
+                          ...p,
+                          debtCashMax: active ? null : val,
+                          page: 1,
+                        }))
+                      }
+                      className={`cursor-pointer rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        active
+                          ? "border-bull bg-bull-bg text-bull"
+                          : "border-rule bg-page text-muted hover:text-ink"
+                      }`}
+                    >
+                      ≤{val}x
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <input
+              id={`${idPrefix}-debt-max`}
+              type="number"
+              step="0.1"
+              inputMode="decimal"
+              placeholder={screenMsg.maxPlaceholder}
+              value={formatNumInput(filters.debtCashMax)}
+              onChange={(e) =>
+                updateFilters(
+                  (p) => ({
+                    ...p,
+                    debtCashMax: parseInputNum(e.target.value),
+                    page: 1,
+                  }),
+                  "debounced",
+                )
+              }
+              className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-ink">
+              {screenMsg.offerings12m}
+            </span>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  [null, screenMsg.cashFlowAll],
+                  [0, screenMsg.offeringsNone],
+                ] as const
+              ).map(([val, label]) => {
+                const active = filters.offeringsMax === val;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      updateFilters((p) => ({
+                        ...p,
+                        offeringsMax: val,
+                        page: 1,
+                      }))
+                    }
+                    className={`min-h-7 cursor-pointer rounded border px-2 text-xs font-medium ${
+                      active
+                        ? "border-bull bg-bull-bg font-semibold text-bull"
+                        : "border-rule bg-page text-muted hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </FinderAccordion>
+
+        <FinderAccordion
+          title={screenMsg.groupGrowth}
+          open={openGroups.growth}
+          onToggle={() => setOpenGroups((p) => ({ ...p, growth: !p.growth }))}
+          activeCount={growthActiveCount}
+        >
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label
+                htmlFor={`${idPrefix}-rev-min`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.revenueM}
+              </label>
+              <input
+                id={`${idPrefix}-rev-min`}
+                type="number"
+                inputMode="decimal"
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.revenueMinM)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      revenueMinM: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${idPrefix}-fcf-min`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.fcfM}
+              </label>
+              <input
+                id={`${idPrefix}-fcf-min`}
+                type="number"
+                inputMode="decimal"
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.fcfMinM)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      fcfMinM: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${idPrefix}-rev-growth`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.revGrowthPct}
+              </label>
+              <input
+                id={`${idPrefix}-rev-growth`}
+                type="number"
+                inputMode="decimal"
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.revGrowthMin)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      revGrowthMin: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${idPrefix}-net-margin`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {netMarginLabel} (%)
+              </label>
+              <input
+                id={`${idPrefix}-net-margin`}
+                type="number"
+                inputMode="decimal"
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.netMarginMin)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      netMarginMin: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div>
+              <label
+                htmlFor={`${idPrefix}-${marginTrendSelectId}`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.marginTrendLabel}
+              </label>
+              <select
+                id={`${idPrefix}-${marginTrendSelectId}`}
+                value={filters.marginTrend}
+                onChange={(e) =>
+                  updateFilters((p) => ({
+                    ...p,
+                    marginTrend: e.target.value as "all" | MarginTrend,
+                    page: 1,
+                  }))
+                }
+                className="kk-select h-8 w-full px-2 text-xs font-medium"
+              >
+                <option value="all">{screenMsg.cashFlowAll}</option>
+                <option value="expanding">{marginTrendMsg.expanding}</option>
+                <option value="stable">{marginTrendMsg.stable}</option>
+                <option value="compressing">{marginTrendMsg.compressing}</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${idPrefix}-${insiderSelectId}`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.insiderLabel}
+              </label>
+              <select
+                id={`${idPrefix}-${insiderSelectId}`}
+                value={filters.insiderActivity}
+                onChange={(e) =>
+                  updateFilters((p) => ({
+                    ...p,
+                    insiderActivity: e.target
+                      .value as ScreenerInsiderActivityFilter,
+                    page: 1,
+                  }))
+                }
+                className="kk-select h-8 w-full px-2 text-xs font-medium"
+              >
+                <option value="all">{screenMsg.insiderAll}</option>
+                <option value="net_buying">{screenMsg.insiderNetBuying}</option>
+                <option value="any_buys">{screenMsg.insiderAnyBuys}</option>
+                <option value="net_selling">{screenMsg.insiderNetSelling}</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor={`${idPrefix}-min-inst`}
+                className="mb-1 block text-[11px] font-semibold text-ink"
+              >
+                {screenMsg.minInstitutions}
+              </label>
+              <input
+                id={`${idPrefix}-min-inst`}
+                type="number"
+                inputMode="numeric"
+                min={0}
+                placeholder={screenMsg.minPlaceholder}
+                value={formatNumInput(filters.minInstitutions)}
+                onChange={(e) =>
+                  updateFilters(
+                    (p) => ({
+                      ...p,
+                      minInstitutions: parseInputNum(e.target.value),
+                      page: 1,
+                    }),
+                    "debounced",
+                  )
+                }
+                className="h-8 w-full rounded border border-rule bg-page px-2 font-mono text-base text-ink focus:border-bull focus:outline-none md:text-xs"
+              />
+            </div>
+          </div>
+        </FinderAccordion>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Live region for screen readers */}
       <div className="sr-only" role="status" aria-live="polite">
         {liveStatus}
       </div>
 
-      {/* Starting Presets Strip */}
-      <section aria-label={screenMsg.presetsLabel} className="space-y-2.5">
-        <div className="font-mono text-[11px] font-semibold tracking-wider uppercase text-brass">
-          {screenMsg.presetsLabel}
-        </div>
-        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-          <button
-            type="button"
-            onClick={resetAll}
-            aria-pressed={activeCount === 0 && !matchingPreset}
-            className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-              activeCount === 0 && !matchingPreset
-                ? "border-bull bg-bull-bg font-semibold text-bull"
-                : "border-rule bg-surface text-muted hover:border-rule-strong hover:text-ink"
-            }`}
-          >
-            {screenMsg.customPreset}
-          </button>
+      <FinderWorkspace isDesktopCollapsed={sidebarLayout.isDesktopCollapsed}>
+        <FinderDesktopSidebar
+          isCollapsed={sidebarLayout.isDesktopCollapsed}
+          ariaLabel={screenMsg.filtersAndSort}
+          header={
+            <FinderSidebarHeader
+              query={filters.q}
+              onQueryChange={(val) =>
+                updateFilters((p) => ({ ...p, q: val, page: 1 }), "debounced")
+              }
+              onClearQuery={() =>
+                updateFilters((p) => ({ ...p, q: "", page: 1 }))
+              }
+              searchInputRef={searchInputRef}
+              searchPlaceholder={screenMsg.searchPlaceholder}
+              searchAriaLabel={screenMsg.searchPlaceholder}
+              clearLabel={screenMsg.resetFilters}
+              activeCount={activeCount}
+              onResetAll={resetAll}
+              resetLabel={screenMsg.resetFilters}
+              onCopyUrl={copyShareLink}
+              copyUrlTitle={screenMsg.copyLink}
+              onCollapse={sidebarLayout.collapseDesktopSidebar}
+              collapseTitle={`${screenMsg.hideFilters} (\\)`}
+            />
+          }
+        >
+          {renderSidebarAccordions("sidebar")}
+        </FinderDesktopSidebar>
 
-          {ALL_PRESET_IDS.map((presetId) => {
-            const active = matchingPreset === presetId;
-            const meta = getPresetMeta(presetId);
-            return (
+        <div className="min-w-0 space-y-4">
+          {/* Starting Presets Strip */}
+          <section aria-label={screenMsg.presetsLabel} className="space-y-2">
+            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
               <button
-                key={presetId}
                 type="button"
-                title={meta.description}
-                aria-pressed={active}
-                onClick={() => updateFilters(applyScreenerPreset(presetId))}
-                className={`inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                  active
+                onClick={resetAll}
+                aria-pressed={activeCount === 0 && !matchingPreset}
+                className={`inline-flex min-h-8 shrink-0 cursor-pointer items-center rounded border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                  activeCount === 0 && !matchingPreset
                     ? "border-bull bg-bull-bg font-semibold text-bull"
                     : "border-rule bg-surface text-muted hover:border-rule-strong hover:text-ink"
                 }`}
               >
-                {meta.title}
+                {screenMsg.customPreset}
               </button>
-            );
-          })}
-        </div>
-      </section>
 
-      {/* Main Search & Filter Workbench */}
-      <search className="space-y-3 rounded-md border border-rule bg-surface p-3.5 shadow-xs sm:p-4">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative min-w-[200px] flex-1">
-            <label htmlFor={searchInputId} className="sr-only">
-              {screenMsg.searchPlaceholder}
-            </label>
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-              aria-hidden="true"
-            />
-            <input
-              id={searchInputId}
-              type="search"
-              inputMode="search"
-              value={filters.q}
-              onChange={(e) =>
-                updateFilters(
-                  (p) => ({ ...p, q: e.target.value, page: 1 }),
-                  "debounced",
-                )
-              }
-              placeholder={screenMsg.searchPlaceholder}
-              className="h-11 w-full rounded-md border border-rule bg-page pl-9 pr-8 text-base text-ink placeholder:text-muted/80 focus:border-bull focus:bg-surface focus:outline-none md:h-9 md:text-xs"
-            />
-            {filters.q && (
-              <button
-                type="button"
-                onClick={() => updateFilters((p) => ({ ...p, q: "", page: 1 }))}
-                aria-label={screenMsg.resetFilters}
-                className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-muted hover:text-ink"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+              {ALL_PRESET_IDS.map((presetId) => {
+                const active = matchingPreset === presetId;
+                const meta = getPresetMeta(presetId);
+                return (
+                  <button
+                    key={presetId}
+                    type="button"
+                    title={meta.description}
+                    aria-pressed={active}
+                    onClick={() => updateFilters(applyScreenerPreset(presetId))}
+                    className={`inline-flex min-h-8 shrink-0 cursor-pointer items-center rounded border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                      active
+                        ? "border-bull bg-bull-bg font-semibold text-bull"
+                        : "border-rule bg-surface text-muted hover:border-rule-strong hover:text-ink"
+                    }`}
+                  >
+                    {meta.title}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-          {/* Sort dropdown (especially helpful on mobile & compact layouts) */}
-          <div className="flex items-center gap-1">
-            <label htmlFor={sortSelectId} className="sr-only">
-              {screenMsg.sortBy}
-            </label>
-            <select
-              id={sortSelectId}
-              value={filters.sort}
-              onChange={(e) => {
-                const nextSort = e.target.value as ScreenerSortKey;
-                updateFilters((p) => ({
-                  ...p,
-                  sort: nextSort,
-                  dir: defaultSortDirForScreener(nextSort),
-                  page: 1,
-                }));
-              }}
-              className="kk-select h-11 px-2.5 text-xs font-medium md:h-9"
+          {/* Compact Toolbar + Active Chips */}
+          <search className="space-y-2.5 rounded-md border border-rule bg-surface p-3">
+            <div
+              ref={resultsTopRef}
+              className="flex flex-wrap items-center justify-between gap-2.5"
             >
-              {(Object.keys(sortLabels) as ScreenerSortKey[]).map((key) => (
-                <option key={key} value={key}>
-                  {screenMsg.sortBy}: {sortLabels[key]}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={() =>
-                updateFilters((p) => ({
-                  ...p,
-                  dir: p.dir === "asc" ? "desc" : "asc",
-                  page: 1,
-                }))
-              }
-              aria-label={`${screenMsg.sortBy} (${filters.dir})`}
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-rule bg-page font-mono text-xs font-bold text-ink hover:bg-subtle md:h-9 md:w-9"
-            >
-              {filters.dir === "asc" ? "↑" : "↓"}
-            </button>
-          </div>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <FinderRailToggleButton
+                  label={screenMsg.showFilters}
+                  activeCount={activeCount}
+                  isDesktopCollapsed={sidebarLayout.isDesktopCollapsed}
+                  onOpenMobile={() => mobileDialogRef.current?.showModal()}
+                  onExpandDesktop={sidebarLayout.toggleDesktopSidebar}
+                />
 
-          {/* Mobile dialog trigger */}
-          <button
-            type="button"
-            onClick={() => mobileDialogRef.current?.showModal()}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-md border border-rule bg-page px-3.5 text-xs font-semibold text-ink hover:bg-subtle md:hidden"
-          >
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            <span>{screenMsg.showFilters}</span>
-            {activeCount > 0 && (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-board px-1.5 font-mono text-[11px] font-bold text-board-ink">
-                {activeCount}
-              </span>
+                <div className="relative min-w-[160px] flex-1 lg:hidden">
+                  <label htmlFor={searchInputId} className="sr-only">
+                    {screenMsg.searchPlaceholder}
+                  </label>
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id={searchInputId}
+                    type="search"
+                    inputMode="search"
+                    value={filters.q}
+                    onChange={(e) =>
+                      updateFilters(
+                        (p) => ({ ...p, q: e.target.value, page: 1 }),
+                        "debounced",
+                      )
+                    }
+                    placeholder={screenMsg.searchPlaceholder}
+                    className="h-10 w-full rounded-md border border-rule bg-page pl-9 pr-8 text-base text-ink placeholder:text-muted/80 focus:border-bull focus:bg-surface focus:outline-none"
+                  />
+                  {filters.q && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateFilters((p) => ({ ...p, q: "", page: 1 }))
+                      }
+                      aria-label={screenMsg.resetFilters}
+                      className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-muted hover:text-ink"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                <span className="font-mono text-xs font-semibold text-muted tabular-nums">
+                  {isLoading
+                    ? screenMsg.loading
+                    : formatMessage(screenMsg.companiesCount, {
+                        count: data.totalCount,
+                      })}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <label htmlFor={sortSelectId} className="sr-only">
+                  {screenMsg.sortBy}
+                </label>
+                <select
+                  id={sortSelectId}
+                  value={filters.sort}
+                  onChange={(e) => {
+                    const nextSort = e.target.value as ScreenerSortKey;
+                    updateFilters((p) => ({
+                      ...p,
+                      sort: nextSort,
+                      dir: defaultSortDirForScreener(nextSort),
+                      page: 1,
+                    }));
+                  }}
+                  className="kk-select h-10 px-2.5 text-xs font-medium lg:h-9"
+                >
+                  {(Object.keys(sortLabels) as ScreenerSortKey[]).map((key) => (
+                    <option key={key} value={key}>
+                      {screenMsg.sortBy}: {sortLabels[key]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateFilters((p) => ({
+                      ...p,
+                      dir: p.dir === "asc" ? "desc" : "asc",
+                      page: 1,
+                    }))
+                  }
+                  aria-label={`${screenMsg.sortBy} (${filters.dir})`}
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-rule bg-page font-mono text-xs font-bold text-ink hover:bg-subtle lg:h-9 lg:w-9"
+                >
+                  {filters.dir === "asc" ? "↑" : "↓"}
+                </button>
+              </div>
+            </div>
+
+            {activeChips.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-rule pt-2">
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded border border-bull-border bg-bull-bg px-2 font-mono text-[11px] font-medium text-bull hover:opacity-80"
+                  >
+                    <span>{chip.label}</span>
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
             )}
-          </button>
-
-          {/* Desktop panel toggle */}
-          <button
-            type="button"
-            aria-expanded={filtersExpanded}
-            onClick={() => setFiltersExpanded((v) => !v)}
-            className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-md border border-rule bg-page px-3 text-xs font-semibold text-ink hover:bg-subtle md:inline-flex"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {filtersExpanded ? screenMsg.hideFilters : screenMsg.showFilters}
-            </span>
-            {advancedCount > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-board px-1 font-mono text-[10px] font-bold text-board-ink">
-                {advancedCount}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={copyShareLink}
-            className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-md border border-rule bg-page px-3 font-mono text-xs font-semibold text-ink hover:border-bull hover:text-bull md:h-9"
-          >
-            {copiedLink ? (
-              <Check className="h-3.5 w-3.5 text-bull" aria-hidden="true" />
-            ) : (
-              <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            <span>
-              {copiedLink ? screenMsg.linkCopied : screenMsg.copyLink}
-            </span>
-          </button>
-
-          {activeCount > 0 && (
-            <button
-              type="button"
-              onClick={resetAll}
-              className="inline-flex h-11 cursor-pointer items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold text-bull hover:bg-bull-bg md:h-9"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{screenMsg.resetFilters}</span>
-            </button>
-          )}
-        </div>
-
-        {/* Quick Toggle Strip */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            {
-              label: screenMsg.quickPositiveFcf,
-              active: filters.fcfMinM !== null && filters.fcfMinM > 0,
-              onClick: () =>
-                updateFilters((p) => ({
-                  ...p,
-                  fcfMinM:
-                    p.fcfMinM !== null && p.fcfMinM > 0 ? null : 0.001,
-                  page: 1,
-                })),
-            },
-            {
-              label: screenMsg.quickNetCash,
-              active: filters.netCashPositive,
-              onClick: () =>
-                updateFilters((p) => ({
-                  ...p,
-                  netCashPositive: !p.netCashPositive,
-                  page: 1,
-                })),
-            },
-            {
-              label: screenMsg.quickInsiderBuys,
-              active: filters.insiderActivity === "net_buying",
-              onClick: () =>
-                updateFilters((p) => ({
-                  ...p,
-                  insiderActivity:
-                    p.insiderActivity === "net_buying" ? "all" : "net_buying",
-                  page: 1,
-                })),
-            },
-            {
-              label: screenMsg.quickNoOfferings,
-              active: filters.offeringsMax === 0,
-              onClick: () =>
-                updateFilters((p) => ({
-                  ...p,
-                  offeringsMax: p.offeringsMax === 0 ? null : 0,
-                  page: 1,
-                })),
-            },
-            {
-              label: screenMsg.quickExcludeSplits,
-              active: filters.excludeReverseSplit,
-              onClick: () =>
-                updateFilters((p) => ({
-                  ...p,
-                  excludeReverseSplit: !p.excludeReverseSplit,
-                  page: 1,
-                })),
-            },
-          ].map((pill) => (
-            <button
-              key={pill.label}
-              type="button"
-              aria-pressed={pill.active}
-              onClick={pill.onClick}
-              className={`min-h-8 cursor-pointer rounded border px-2.5 text-xs font-medium transition-colors ${
-                pill.active
-                  ? "border-bull-border bg-bull-bg font-semibold text-bull"
-                  : "border-rule bg-page text-muted hover:border-rule-strong hover:text-ink"
-              }`}
-            >
-              {pill.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Desktop Expanded 4-Group Filter Panel */}
-        {filtersExpanded && (
-          <div className="hidden border-t border-rule pt-3 md:block">
-            {renderFilterFieldsets("desktop")}
-          </div>
-        )}
-
-        {/* Active Filter Chips + Count */}
-        <div
-          ref={resultsTopRef}
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-rule pt-2.5"
-        >
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-xs font-semibold text-muted tabular-nums">
-              {isLoading
-                ? screenMsg.loading
-                : formatMessage(screenMsg.companiesCount, {
-                    count: data.totalCount,
-                  })}
-            </span>
-            {activeChips.map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                onClick={chip.onRemove}
-                className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded border border-bull-border bg-bull-bg px-2 font-mono text-[11px] font-medium text-bull hover:opacity-80"
-              >
-                <span>{chip.label}</span>
-                <X className="h-3 w-3" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </div>
-      </search>
+          </search>
 
       {/* Compare Selected Bar */}
       {selectedTickers.length > 0 && (
@@ -1925,6 +2641,8 @@ export function CustomScreener({
           )}
         </>
       )}
+        </div>
+      </FinderWorkspace>
 
       {/* Mobile Bottom Sheet Dialog for Filters */}
       <dialog

@@ -353,6 +353,11 @@
   backdrop-filter: blur(2px);
 }
 
+.finder-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--text-muted) 45%, transparent) transparent;
+}
+
 /* Soften transparent AdSense iframe fallback backdrop in dark mode */
 ins.adsbygoogle[data-ad-status="filled"] iframe {
   background-color: #ffffff;

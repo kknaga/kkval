@@ -55,7 +55,7 @@ export default async function ScreenIndexPage({
   const initialData = await runCustomScreener(initialFilters);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-8 sm:py-10">
+    <div className="mx-auto max-w-[1640px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <Suspense fallback={null}>
         <RouteTransitionNotice
           title={riskMsg.transition.screenConsolidatedTitle}
