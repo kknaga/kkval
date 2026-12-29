@@ -142,6 +142,7 @@ export function TickerSearch({
             }}
             onFocus={() => hits.length > 0 && setOpen(true)}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               if (!open || hits.length === 0) return;
               if (e.key === "ArrowDown") {
                 e.preventDefault();

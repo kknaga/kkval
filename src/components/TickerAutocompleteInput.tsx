@@ -150,7 +150,7 @@ export function TickerAutocompleteInput({
             if (hits.length > 0) setOpen(true);
           }}
           onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) return;
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (!open || hits.length === 0) return;
 
             if (e.key === "ArrowDown") {
