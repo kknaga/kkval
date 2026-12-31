@@ -359,6 +359,85 @@
 }
 
 /* Native Popover API language switcher (downward desktop + upward mobile drawer) */
+@supports (appearance: base-select) {
+  .kk-lang-select,
+  .kk-lang-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .kk-lang-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    padding-inline: 0.5rem;
+  }
+
+  .kk-lang-select > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .kk-lang-select selectedcontent {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .kk-lang-select::picker(select) {
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 0.375rem;
+    padding: 0.25rem;
+    margin-block-start: 0.375rem;
+    min-inline-size: max(anchor-size(width), 10.5rem);
+    max-block-size: 18rem;
+    overflow-y: auto;
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.22);
+  }
+
+  .kk-lang-select::picker-icon {
+    color: var(--text-muted);
+    transition: transform 0.15s ease-out;
+  }
+
+  .kk-lang-select:open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  .kk-lang-select option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4375rem 0.625rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .kk-lang-select option:hover,
+  .kk-lang-select option:focus-visible {
+    background-color: var(--bg-subtle);
+  }
+
+  .kk-lang-select option:checked {
+    background-color: var(--accent-bull-bg);
+    font-weight: 600;
+  }
+
+  .kk-lang-select option::checkmark {
+    margin-inline-start: auto;
+    color: var(--accent-bull);
+  }
+}
+
 .kk-lang-popover[popover] {
   height: auto;
   max-block-size: min(24rem, calc(100dvh - 5rem));
@@ -418,6 +497,11 @@
       opacity: 0;
     }
   }
+}
+
+/* Collapse unfilled AdSense slots so empty frames do not linger */
+aside.kk-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+  display: none;
 }
 
 /* Soften transparent AdSense iframe fallback backdrop in dark mode */

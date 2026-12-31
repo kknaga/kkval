@@ -68,7 +68,7 @@ export default async function HomePage({ params, searchParams }: HomePageProps) 
       />
 
       <div className="pt-4">
-        <AdSlot variant="leaderboard" />
+        <AdSlot variant="leaderboard" slotPosition="bottom" />
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
+import { isTransientPgError } from "./transient-pg-error";
 
 type GlobalWithDb = typeof globalThis & {
   __kkvalPool?: Pool;
@@ -21,12 +22,21 @@ function getConnectionString(): string {
 
 export function getPool(): Pool {
   if (!globalForDb.__kkvalPool) {
-    globalForDb.__kkvalPool = new Pool({
+    const pool = new Pool({
       connectionString: getConnectionString(),
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
     });
+    // Prevent idle-client errors during brief PostgreSQL restarts (57P01/57P03) from crashing the process.
+    pool.on("error", (err) => {
+      if (isTransientPgError(err)) {
+        console.warn("[db] Transient idle client error:", err.message);
+      } else {
+        console.error("[db] Unexpected idle client error:", err);
+      }
+    });
+    globalForDb.__kkvalPool = pool;
   }
   return globalForDb.__kkvalPool;
 }

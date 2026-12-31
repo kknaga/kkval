@@ -26,6 +26,7 @@ import { ComparePicker } from "@/components/ComparePicker";
 import { FinancialCharts, type FinancialChartPeriod } from "@/components/FinancialCharts";
 import { HealthCheckCard } from "@/components/HealthCheckCard";
 import { ProvenanceTable } from "@/components/ProvenanceTable";
+import { RecordStockVisit } from "@/components/RecordStockVisit";
 import { SectionTabs } from "@/components/SectionTabs";
 import { ValuationCalculator } from "@/components/ValuationCalculator";
 import { WatchButton } from "@/components/WatchButton";
@@ -313,6 +314,7 @@ export default async function StockPage({ params }: PageProps) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:space-y-10 sm:px-8 sm:py-10">
+      <RecordStockVisit ticker={company.ticker} name={displayCompanyName} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
@@ -392,7 +394,7 @@ export default async function StockPage({ params }: PageProps) {
         />
       )}
 
-      <AdSlot variant="leaderboard" />
+      <AdSlot variant="leaderboard" slotPosition="mid" />
 
       {/* Section 2: Financial Charts */}
       <FinancialCharts
@@ -421,7 +423,7 @@ export default async function StockPage({ params }: PageProps) {
         }}
       />
 
-      <AdSlot variant="in-article" />
+      <AdSlot variant="in-article" slotPosition="bottom" />
 
       {/* Section 3: Tabbed Reference Dossier */}
       <SectionTabs

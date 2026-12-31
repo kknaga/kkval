@@ -161,7 +161,7 @@ export default async function CalculatorPage({
         }}
       />
 
-      <AdSlot variant="leaderboard" />
+      <AdSlot variant="leaderboard" slotPosition="mid" />
 
       {/* Collapsible Visible FAQ matching FAQPage JSON-LD */}
       <section className="rounded-md border border-rule bg-surface p-4 shadow-xs sm:p-7">

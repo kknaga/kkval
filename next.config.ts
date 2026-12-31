@@ -1,8 +1,16 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  cacheMaxMemorySize: 20 * 1024 * 1024,
+  typedRoutes: process.env.KKVAL_TYPED_ROUTES === "1",
+  reactCompiler: true,
   experimental: {
     globalNotFound: true,
+    turbopackRustReactCompiler: true,
+  },
+  typescript: {
+    // Only skipped when scripts/run-build.mjs has already passed native TypeScript 7 (`tsc --noEmit`).
+    ignoreBuildErrors: process.env.KKVAL_SKIP_NEXT_TYPECHECK === "1",
   },
   async headers() {
     return [

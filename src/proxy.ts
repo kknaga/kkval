@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { resolveConsolidatedRedirect } from "@/lib/consolidated-redirects";
 import { DEFAULT_LOCALE, localizePath, normalizeLocaleSlug } from "@/lib/i18n/locales";
+import {
+  isMarkdownNegotiablePath,
+  prefersMarkdown,
+} from "@/lib/markdown/contentNegotiation";
 
 const RESERVED_TOP_SEGMENTS = new Set([
   "stock",
@@ -70,8 +74,31 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  const pathWithoutLocale = matchedLocale
+    ? `/${segments.slice(2).join("/")}` || "/"
+    : pathname;
+  const activeLocale = matchedLocale ?? DEFAULT_LOCALE;
+  const markdownEligible = isMarkdownNegotiablePath(pathWithoutLocale);
+
+  if (
+    markdownEligible &&
+    (request.method === "GET" || request.method === "HEAD") &&
+    prefersMarkdown(request.headers.get("accept"))
+  ) {
+    const mdUrl = request.nextUrl.clone();
+    mdUrl.pathname = "/api/markdown";
+    mdUrl.search = "";
+    mdUrl.searchParams.set("path", pathWithoutLocale);
+    mdUrl.searchParams.set("locale", activeLocale);
+    const mdRes = NextResponse.rewrite(mdUrl);
+    mdRes.headers.set("Vary", "Accept");
+    return mdRes;
+  }
+
   if (matchedLocale) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    if (markdownEligible) res.headers.append("Vary", "Accept");
+    return res;
   }
 
   // Unprefixed path -> internally rewrite to /en/... without changing URL
@@ -79,7 +106,9 @@ export async function proxy(request: NextRequest) {
   rewriteUrl.pathname =
     pathname === "/" ? `/${DEFAULT_LOCALE}` : `/${DEFAULT_LOCALE}${pathname}`;
 
-  return NextResponse.rewrite(rewriteUrl);
+  const res = NextResponse.rewrite(rewriteUrl);
+  if (markdownEligible) res.headers.append("Vary", "Accept");
+  return res;
 }
 
 export const config = {

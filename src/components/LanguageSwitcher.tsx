@@ -1,9 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createElement,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, Globe } from "lucide-react";
+import { CountryFlagIcon } from "@/components/CountryFlagIcon";
 import {
   getLocaleMeta,
   localizePath,
@@ -11,6 +21,7 @@ import {
 } from "@/lib/i18n/locales";
 import {
   getBrowserQuickLocalesKey,
+  markExplicitLocaleNavigation,
   recordExplicitLocaleSwitch,
   recordLocaleVisit,
 } from "@/lib/i18n/localePreference";
@@ -34,11 +45,20 @@ function supportsAnchorArea(): boolean {
   );
 }
 
+function supportsBaseSelect(): boolean {
+  return (
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("appearance", "base-select")
+  );
+}
+
 export function LanguageSwitcher({
   currentLocale,
   label,
   fullWidth = false,
 }: LanguageSwitcherProps) {
+  const router = useRouter();
   const pathname = usePathname() || "/";
   const uid = useId().replace(/:/g, "");
   const popoverId = `kv-lang-popover-${uid}`;
@@ -52,6 +72,11 @@ export function LanguageSwitcher({
   const [fallbackOpen, setFallbackOpen] = useState(false);
 
   const activeLocale = getLocaleMeta(currentLocale);
+  const hasBaseSelect = useSyncExternalStore(
+    useCallback(() => () => {}, []),
+    supportsBaseSelect,
+    () => false,
+  );
 
   useEffect(() => {
     recordLocaleVisit(currentLocale);
@@ -150,6 +175,7 @@ export function LanguageSwitcher({
     const frame = requestAnimationFrame(positionFallback);
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
       if (event.key === "Escape") {
         setFallbackOpen(false);
         setOpen(false);
@@ -185,6 +211,38 @@ export function LanguageSwitcher({
     });
   }
 
+  function handleSelectLocale(nextSlug: string) {
+    if (nextSlug === activeLocale.slug) return;
+    markExplicitLocaleNavigation(nextSlug);
+    recordExplicitLocaleSwitch(nextSlug, currentLocale);
+    const targetPath = localizePath(pathname, nextSlug);
+    const qs = typeof window !== "undefined" ? window.location.search : "";
+    router.push(qs ? `${targetPath}${qs}` : targetPath);
+  }
+
+  if (hasBaseSelect && !fullWidth) {
+    return (
+      <div className="relative inline-flex">
+        <select
+          aria-label={`${label}: ${activeLocale.nativeLabel}`}
+          value={activeLocale.slug}
+          onChange={(e) => handleSelectLocale(e.target.value)}
+          className="kk-lang-select h-8 cursor-pointer rounded-md border border-rule bg-surface px-2.5 text-xs font-medium text-ink whitespace-nowrap transition-colors hover:border-rule-strong hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
+        >
+          <button type="button" aria-hidden="true">
+            {createElement("selectedcontent")}
+          </button>
+          {SUPPORTED_LOCALES.map((loc) => (
+            <option key={loc.slug} value={loc.slug}>
+              <CountryFlagIcon locale={loc.slug} />
+              <span className="truncate">{loc.nativeLabel}</span>
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  }
+
   const quickStrip =
     quickLocales.length > 0 ? (
       <div
@@ -202,15 +260,18 @@ export function LanguageSwitcher({
             href={localizePath(pathname, loc.slug)}
             hrefLang={loc.hreflang}
             lang={loc.hreflang}
+            prefetch={false}
             onClick={() => {
+              markExplicitLocaleNavigation(loc.slug);
               recordExplicitLocaleSwitch(loc.slug, currentLocale);
               closePopover();
             }}
-            className={`inline-flex items-center rounded border border-rule bg-subtle px-2.5 font-semibold text-ink transition-colors hover:border-bull/50 ${
+            className={`inline-flex items-center gap-1.5 rounded border border-rule bg-subtle px-2.5 font-semibold text-ink transition-colors hover:border-bull/50 ${
               opensUp ? "min-h-9 text-xs" : "py-1 text-[11px]"
             }`}
           >
-            {loc.nativeLabel}
+            <CountryFlagIcon locale={loc.slug} />
+            <span>{loc.nativeLabel}</span>
           </Link>
         ))}
       </div>
@@ -246,8 +307,9 @@ export function LanguageSwitcher({
         }`}
       >
         <span className="inline-flex min-w-0 items-center gap-1.5">
+          <CountryFlagIcon locale={activeLocale.slug} />
           <Globe
-            className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-ink"
+            className="hidden h-3.5 w-3.5 shrink-0 text-muted group-hover:text-ink"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -292,8 +354,10 @@ export function LanguageSwitcher({
                     href={localizePath(pathname, loc.slug)}
                     hrefLang={loc.hreflang}
                     lang={loc.hreflang}
+                    prefetch={false}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => {
+                      markExplicitLocaleNavigation(loc.slug);
                       recordExplicitLocaleSwitch(loc.slug, currentLocale);
                       closePopover();
                     }}
@@ -305,7 +369,10 @@ export function LanguageSwitcher({
                         : "font-medium text-muted hover:bg-subtle/70 hover:text-ink"
                     }`}
                   >
-                    <span className="truncate">{loc.nativeLabel}</span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <CountryFlagIcon locale={loc.slug} />
+                      <span className="truncate">{loc.nativeLabel}</span>
+                    </span>
                     <span className="inline-flex shrink-0 items-center gap-2">
                       <span
                         className={`font-mono text-[10px] uppercase tracking-wider ${

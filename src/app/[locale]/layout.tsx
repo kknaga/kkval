@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/PwaRegister";
 import { FeedbackTriggerButton, FeedbackWidget } from "@/components/FeedbackWidget";
+import LocaleSwitchPrompt from "@/components/LocaleSwitchPrompt";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAdSenseClient } from "@/lib/adsense";
 import {
@@ -149,15 +151,20 @@ export default async function LocaleLayout({
         {adsenseClient ? (
           <>
             <link
+              rel="dns-prefetch"
+              href="https://pagead2.googlesyndication.com"
+            />
+            <link
               rel="preconnect"
               href="https://pagead2.googlesyndication.com"
               crossOrigin="anonymous"
             />
             <meta name="google-adsense-account" content={adsenseClient} />
             <script
-              async
-              src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`}
-              crossOrigin="anonymous"
+              id="adsbygoogle-loader"
+              dangerouslySetInnerHTML={{
+                __html: `(function(){var w=window;var d=document;if(w.__kvAdsInit)return;w.__kvAdsInit=true;window.addEventListener('error',function(e){var t=e&&e.target;if(t&&t.tagName==='SCRIPT'&&String(t.src||'').indexOf('adsbygoogle.js')!==-1){d.documentElement.dataset.adsenseBlocked='true';}},true);var isMobile=!!(w.matchMedia&&w.matchMedia('(max-width: 768px)').matches);var evts=['scroll','pointerdown','keydown','touchstart','mousemove'];var timer=null,onLoad=null,onDcl=null;function cleanup(){for(var i=0;i<evts.length;i++)w.removeEventListener(evts[i],schedule);if(onLoad){w.removeEventListener('load',onLoad);onLoad=null;}if(onDcl){d.removeEventListener('DOMContentLoaded',onDcl);onDcl=null;}if(timer!==null){clearTimeout(timer);timer=null;}}function load(){cleanup();w.__kvAdsDeferred=false;if(d.querySelector('script[src*="adsbygoogle.js"]'))return;d.documentElement.dataset.adsenseRequested='true';var s=d.createElement('script');s.async=true;s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}';s.crossOrigin='anonymous';s.onload=function(){d.documentElement.dataset.adsenseLoaded='true';};s.onerror=function(){d.documentElement.dataset.adsenseBlocked='true';};d.head.appendChild(s);}function schedule(){cleanup();timer=setTimeout(load,0);}w.__kvAdsDeferred=true;for(var j=0;j<evts.length;j++)w.addEventListener(evts[j],schedule,{once:true,passive:true});if(isMobile){if(d.readyState==='complete'){timer=setTimeout(load,1200);}else{onLoad=function(){onLoad=null;timer=setTimeout(load,1200);};w.addEventListener('load',onLoad,{once:true});}}else{if(d.readyState!=='loading'){timer=setTimeout(load,300);}else{onDcl=function(){onDcl=null;timer=setTimeout(load,300);};d.addEventListener('DOMContentLoaded',onDcl,{once:true});}}})();`,
+              }}
             />
           </>
         ) : null}
@@ -254,6 +261,9 @@ export default async function LocaleLayout({
           </div>
         </footer>
         <FeedbackWidget site="kkval" locale={locale} />
+        <Suspense fallback={null}>
+          <LocaleSwitchPrompt locale={locale} />
+        </Suspense>
       </body>
     </html>
   );

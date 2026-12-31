@@ -474,7 +474,7 @@ export default async function ComparePairPage({ params }: PageProps) {
         })}
       </div>
 
-      <AdSlot variant="leaderboard" />
+      <AdSlot variant="leaderboard" slotPosition="mid" />
 
       {/* Mobile Zero-Horizontal-Scroll Comparison Cards */}
       <div className="space-y-3 sm:hidden">

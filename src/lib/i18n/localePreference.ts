@@ -5,6 +5,9 @@ export const LOCALE_SCORE_HALF_LIFE_MS = 21 * 24 * 60 * 60 * 1000;
 export const PREVIOUS_LOCALE_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 export const LOCALE_SESSION_GAP_MS = 30 * 60 * 1000;
 export const IN_SESSION_VISIT_THROTTLE_MS = 8 * 1000;
+export const LOCALE_PROMPT_DISMISS_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+export const LOCALE_PROMPT_SESSION_KEY_PREFIX = "kkval:locale-prompt-skip:";
+export const LOCALE_EXPLICIT_NAV_KEY = "kkval:locale-explicit-nav";
 const MAX_SINGLE_SESSION_BONUS = 2.4;
 const MAX_LOCALE_SCORE = 12.0;
 
@@ -23,10 +26,21 @@ export interface LocalePreferenceStore {
   locales: Record<string, LocaleUsageRecord>;
   previousLocale: string | null;
   previousLocaleAt: number;
+  promptDismissedAt: number;
+  stayLocale: string | null;
+  stayLocaleAt: number;
 }
 
 function createEmptyStore(): LocalePreferenceStore {
-  return { version: 1, locales: {}, previousLocale: null, previousLocaleAt: 0 };
+  return {
+    version: 1,
+    locales: {},
+    previousLocale: null,
+    previousLocaleAt: 0,
+    promptDismissedAt: 0,
+    stayLocale: null,
+    stayLocaleAt: 0,
+  };
 }
 
 function primaryLanguage(tag: string): string {
@@ -84,7 +98,31 @@ export function parseLocalePreferenceStore(raw: string | null): LocalePreference
       parsed.previousLocaleAt > 0
         ? parsed.previousLocaleAt
         : 0;
-    return { version: 1, locales, previousLocale: prevSlug, previousLocaleAt: prevAt };
+    const promptDismissedAt =
+      typeof parsed.promptDismissedAt === "number" &&
+      Number.isFinite(parsed.promptDismissedAt) &&
+      parsed.promptDismissedAt > 0
+        ? parsed.promptDismissedAt
+        : 0;
+    const stayLocale =
+      typeof parsed.stayLocale === "string"
+        ? normalizeLocaleSlug(parsed.stayLocale)
+        : null;
+    const stayLocaleAt =
+      typeof parsed.stayLocaleAt === "number" &&
+      Number.isFinite(parsed.stayLocaleAt) &&
+      parsed.stayLocaleAt > 0
+        ? parsed.stayLocaleAt
+        : 0;
+    return {
+      version: 1,
+      locales,
+      previousLocale: prevSlug,
+      previousLocaleAt: prevAt,
+      promptDismissedAt,
+      stayLocale,
+      stayLocaleAt,
+    };
   } catch {
     return createEmptyStore();
   }
@@ -99,7 +137,7 @@ export function readLocalePreferenceStore(): LocalePreferenceStore {
   }
 }
 
-function writeLocalePreferenceStore(store: LocalePreferenceStore): void {
+export function writeLocalePreferenceStore(store: LocalePreferenceStore): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(LOCALE_PREF_STORAGE_KEY, JSON.stringify(store));
@@ -174,7 +212,153 @@ export function recordExplicitLocaleSwitchInStore(
     locales,
     previousLocale: fromSlug ?? store.previousLocale,
     previousLocaleAt: fromSlug ? now : store.previousLocaleAt,
+    promptDismissedAt: store.promptDismissedAt,
+    stayLocale: target,
+    stayLocaleAt: now,
   };
+}
+
+export function recordLocalePromptDismissedInStore(
+  store: LocalePreferenceStore,
+  now = Date.now(),
+): LocalePreferenceStore {
+  return { ...store, promptDismissedAt: now };
+}
+
+export function recordStayInLocaleInStore(
+  store: LocalePreferenceStore,
+  rawLocale: string,
+  now = Date.now(),
+): LocalePreferenceStore {
+  const slug = normalizeLocaleSlug(rawLocale);
+  if (!slug) return { ...store, promptDismissedAt: now };
+  return {
+    ...store,
+    promptDismissedAt: now,
+    stayLocale: slug,
+    stayLocaleAt: now,
+  };
+}
+
+export function resolveBrowserLocale(
+  browserLanguages?: readonly string[] | null,
+): string | null {
+  if (!browserLanguages?.length) return null;
+  for (const tag of browserLanguages) {
+    const resolved = resolveBrowserTag(tag);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
+export interface InboundLocalePromptDecision {
+  shouldPrompt: boolean;
+  preferredLocale: string | null;
+  source: "history" | "browser" | null;
+  reason: string;
+}
+
+/**
+ * Evaluates whether to gently offer switching locales on fresh document entry.
+ * Respects explicit switches, session skips, persistent cooldowns, and "Stay" choices.
+ */
+export function evaluateInboundLocalePrompt(
+  store: LocalePreferenceStore,
+  currentLocale: string,
+  options: {
+    now?: number;
+    browserLanguages?: readonly string[] | null;
+    wasExplicitSwitchToCurrent?: boolean;
+    dismissedInSession?: boolean;
+  } = {},
+): InboundLocalePromptDecision {
+  const now = options.now ?? Date.now();
+  const current = normalizeLocaleSlug(currentLocale) ?? "en";
+
+  if (options.wasExplicitSwitchToCurrent) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "explicit-switch" };
+  }
+  if (options.dismissedInSession) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "session-dismissed" };
+  }
+  if (store.promptDismissedAt > 0 && now - store.promptDismissedAt < LOCALE_PROMPT_DISMISS_COOLDOWN_MS) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "cooldown-dismissed" };
+  }
+  if (store.stayLocale === current && store.stayLocaleAt > 0) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "stayed-in-locale" };
+  }
+
+  const historyPick = Object.entries(store.locales)
+    .filter(([slug, rec]) => slug !== current && rec.explicitPicks > 0)
+    .map(([slug, rec]) => ({ slug, score: decayScore(rec.score, rec.lastSeenAt, now) }))
+    .sort((a, b) => b.score - a.score)[0];
+
+  if (historyPick && historyPick.score >= 2.0) {
+    return {
+      shouldPrompt: true,
+      preferredLocale: historyPick.slug,
+      source: "history",
+      reason: "explicit-history",
+    };
+  }
+
+  const browserLocale = resolveBrowserLocale(options.browserLanguages);
+  if (!browserLocale) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "no-browser-match" };
+  }
+  if (browserLocale === current) {
+    return { shouldPrompt: false, preferredLocale: null, source: null, reason: "same-locale" };
+  }
+
+  return {
+    shouldPrompt: true,
+    preferredLocale: browserLocale,
+    source: "browser",
+    reason: "browser-mismatch",
+  };
+}
+
+export function markExplicitLocaleNavigation(targetLocale: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const slug = normalizeLocaleSlug(targetLocale);
+    if (slug) window.sessionStorage.setItem(LOCALE_EXPLICIT_NAV_KEY, slug);
+  } catch {}
+}
+
+export function consumeExplicitLocaleNavigation(currentLocale: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = window.sessionStorage.getItem(LOCALE_EXPLICIT_NAV_KEY);
+    if (!stored) return false;
+    window.sessionStorage.removeItem(LOCALE_EXPLICIT_NAV_KEY);
+    return normalizeLocaleSlug(stored) === normalizeLocaleSlug(currentLocale);
+  } catch {
+    return false;
+  }
+}
+
+export function isLocalePromptDismissedInSession(currentLocale: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return (
+      window.sessionStorage.getItem(
+        `${LOCALE_PROMPT_SESSION_KEY_PREFIX}${normalizeLocaleSlug(currentLocale) ?? currentLocale}`,
+      ) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markLocalePromptDismissedInSession(currentLocale: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(
+      `${LOCALE_PROMPT_SESSION_KEY_PREFIX}${normalizeLocaleSlug(currentLocale) ?? currentLocale}`,
+      "1",
+    );
+  } catch {}
 }
 
 export function recordLocaleVisit(locale: string): void {

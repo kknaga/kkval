@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
-import { localizePath } from "@/lib/i18n/locales";
+import { getLocaleMeta, localizePath } from "@/lib/i18n/locales";
 import type { RiskFeedMessages } from "@/lib/risk-feed/messages";
 import {
   DEFAULT_RISK_PRESET,
@@ -268,7 +268,10 @@ export function RiskFeedClient({
             ? messages.filters.loading
             : messages.filters.showingCount
                 .replace("{shown}", String(rows.length))
-                .replace("{total}", totalCount.toLocaleString())}
+                .replace(
+                  "{total}",
+                  totalCount.toLocaleString(getLocaleMeta(locale).intlCode),
+                )}
         </div>
       </div>
 

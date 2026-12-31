@@ -471,6 +471,11 @@ export function ValuationCalculator({
               void loadTicker(tickerQuery);
             }}
             className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch"
+            {...({
+              toolname: "load_stock_for_dcf",
+              tooldescription:
+                "Load a U.S. public company's latest reported revenue, cash, debt, and share count into the DCF valuation calculator.",
+            } as Record<string, string>)}
           >
             <div className="flex-1">
               <label htmlFor={ids.tickerLoader} className="sr-only">

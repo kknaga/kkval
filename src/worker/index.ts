@@ -2,6 +2,7 @@ import "dotenv/config";
 import { and, eq, gte } from "drizzle-orm";
 import { closeDb, db } from "@/db";
 import { ingestionRuns } from "@/db/schema";
+import { isTransientPgError, withTransientPgRetry } from "@/db/transient-pg-error";
 import {
   runBulkIngestion,
   runDailyForm4Ingestion,
@@ -32,17 +33,19 @@ function getEasternDateHour(): { ymd: string; hour: number; dayOfWeek: number } 
 
 async function hasCompletedRecently(jobType: string, hours: number): Promise<boolean> {
   const cutoff = new Date(Date.now() - hours * 60 * 60 * 1000);
-  const [row] = await db
-    .select({ id: ingestionRuns.id })
-    .from(ingestionRuns)
-    .where(
-      and(
-        eq(ingestionRuns.jobType, jobType),
-        eq(ingestionRuns.status, "completed"),
-        gte(ingestionRuns.completedAt, cutoff),
-      ),
-    )
-    .limit(1);
+  const [row] = await withTransientPgRetry(`check-${jobType}`, () =>
+    db
+      .select({ id: ingestionRuns.id })
+      .from(ingestionRuns)
+      .where(
+        and(
+          eq(ingestionRuns.jobType, jobType),
+          eq(ingestionRuns.status, "completed"),
+          gte(ingestionRuns.completedAt, cutoff),
+        ),
+      )
+      .limit(1),
+  );
   return Boolean(row);
 }
 
@@ -62,7 +65,7 @@ async function tick() {
       console.log("[kkval-worker] Skipping bulk ingestion (completed within 18h).");
     } else {
       try {
-        await runBulkIngestion();
+        await withTransientPgRetry("bulk-ingestion", () => runBulkIngestion());
       } catch (err) {
         allSucceeded = false;
         console.error("[kkval-worker] Bulk ingestion failed:", err);
@@ -74,7 +77,7 @@ async function tick() {
       console.log("[kkval-worker] Skipping Form 4 ingestion (completed within 18h).");
     } else {
       try {
-        await runDailyForm4Ingestion(3);
+        await withTransientPgRetry("form4-ingestion", () => runDailyForm4Ingestion(3));
       } catch (err) {
         allSucceeded = false;
         console.error("[kkval-worker] Daily Form 4 ingestion failed:", err);
@@ -87,7 +90,7 @@ async function tick() {
         console.log("[kkval-worker] Skipping quarterly 13F ingestion (completed within 6d).");
       } else {
         try {
-          await runQuarterly13fIngestion();
+          await withTransientPgRetry("13f-ingestion", () => runQuarterly13fIngestion());
         } catch (err) {
           allSucceeded = false;
           console.error("[kkval-worker] Quarterly 13F ingestion failed:", err);
@@ -100,6 +103,12 @@ async function tick() {
       console.log(`[kkval-worker] Nightly SEC pipeline finished for ${ymd}.`);
     } else {
       console.warn(`[kkval-worker] Nightly SEC pipeline finished with errors for ${ymd}; will retry remaining stages.`);
+    }
+  } catch (err) {
+    if (isTransientPgError(err)) {
+      console.warn("[kkval-worker] Transient DB error during tick; will retry next interval:", err);
+    } else {
+      console.error("[kkval-worker] Unexpected tick error:", err);
     }
   } finally {
     running = false;

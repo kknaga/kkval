@@ -71,7 +71,7 @@ export function RiskFeedTable({
       tabIndex={0}
       role="region"
       aria-label={messages.home.heading}
-      className="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--border-strong)]"
+      className="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
     >
       <table className="w-full border-collapse text-left text-sm">
         <thead>
@@ -136,7 +136,7 @@ export function RiskFeedTable({
                 <td className="py-3 px-3 min-w-[180px] max-w-[260px]">
                   <Link
                     href={stockHref}
-                    className="group block focus:outline-none"
+                    className="group block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-sm font-semibold text-[var(--text-primary)] group-hover:underline">
