@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, MessageSquare, Search, X } from "lucide-react";
+import { openFeedbackDialog } from "@/components/FeedbackWidget";
 import { localizePath, stripLocalePrefix } from "@/lib/i18n/locales";
 import type { Messages } from "@/lib/i18n/messages";
 import type { RiskFeedMessages } from "@/lib/risk-feed/messages";
@@ -17,11 +18,17 @@ interface SiteHeaderProps {
   locale: string;
   nav: Messages["nav"];
   riskNav: RiskFeedMessages["nav"];
+  feedbackLabel?: string;
 }
 
 const QUICK_TICKERS = ["AAPL", "NVDA", "MSFT", "RGTI", "IONQ", "LCID"] as const;
 
-export function SiteHeader({ locale, nav, riskNav }: SiteHeaderProps) {
+export function SiteHeader({
+  locale,
+  nav,
+  riskNav,
+  feedbackLabel = "Feedback",
+}: SiteHeaderProps) {
   const pathname = usePathname() || "/";
   const { pathnameWithoutLocale } = stripLocalePrefix(pathname);
   const { tickers, ready } = useWatchlist();
@@ -309,7 +316,22 @@ export function SiteHeader({ locale, nav, riskNav }: SiteHeaderProps) {
               </Link>
             </nav>
 
-            <div className="mt-6 border-t border-rule pt-4">
+            <div className="mt-4 border-t border-rule pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  closeMenu();
+                  openFeedbackDialog();
+                }}
+                aria-label={feedbackLabel}
+                className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3.5 py-2.5 text-left text-sm font-medium text-muted transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
+              >
+                <MessageSquare className="h-4 w-4 shrink-0 text-bull" aria-hidden="true" />
+                <span>{feedbackLabel}</span>
+              </button>
+            </div>
+
+            <div className="mt-4 border-t border-rule pt-4">
               <div className="mb-2 font-mono text-[11px] font-medium tracking-wider uppercase text-muted">
                 {nav.languageLabel}
               </div>

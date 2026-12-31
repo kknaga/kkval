@@ -452,6 +452,7 @@ export const zhTwMessages: Messages = {
     privacy: "隱私權政策",
     terms: "服務條款",
     contact: "聯絡我們",
+    feedback: "意見回饋",
     disclaimer:
       "本網站所有數字與預估僅供資訊參考，不構成任何投資、稅務或法律建議。做出財務決策前請務必自行查證。",
   },

@@ -464,6 +464,7 @@ export const esMessages: Messages = {
     privacy: "Privacidad",
     terms: "Términos",
     contact: "Contacto",
+    feedback: "Comentarios",
     disclaimer:
       "Las cifras y estimaciones se ofrecen únicamente con fines informativos y no constituyen asesoría financiera, fiscal ni legal. Realiza siempre tu propia verificación antes de tomar decisiones.",
   },

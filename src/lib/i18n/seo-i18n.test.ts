@@ -118,6 +118,7 @@ describe("i18n and SEO routing helpers", () => {
       assert.ok(msg.nav.search.length > 0);
       assert.ok(msg.nav.home.length > 0);
       assert.ok(msg.nav.quickScreeners.length > 0);
+      assert.ok(msg.footer.feedback.length > 0);
       assert.ok(msg.screen.filtersAndSort.length > 0);
       assert.ok(msg.screen.showMoreCount.includes("{count}"));
       assert.ok(msg.company.showAllCharts.length > 0);

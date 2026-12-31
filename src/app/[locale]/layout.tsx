@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { PwaRegister } from "@/components/PwaRegister";
-import { FeedbackWidget } from "@/components/FeedbackWidget";
+import { FeedbackTriggerButton, FeedbackWidget } from "@/components/FeedbackWidget";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getAdSenseClient } from "@/lib/adsense";
 import {
@@ -169,6 +169,7 @@ export default async function LocaleLayout({
           locale={locale}
           nav={messages.nav}
           riskNav={riskMessages.nav}
+          feedbackLabel={messages.footer.feedback}
         />
 
         <main className="flex-1">{children}</main>
@@ -240,6 +241,11 @@ export default async function LocaleLayout({
                 >
                   {messages.footer.contact}
                 </a>
+                <FeedbackTriggerButton
+                  label={messages.footer.feedback}
+                  ariaLabel={messages.footer.feedback}
+                  className="inline-flex min-h-11 cursor-pointer items-center py-1.5 uppercase tracking-wider hover:text-ink hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull sm:min-h-0"
+                />
               </nav>
             </div>
             <p className="text-xs leading-relaxed text-muted">

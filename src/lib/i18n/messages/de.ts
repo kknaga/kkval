@@ -458,6 +458,7 @@ export const deMessages: Messages = {
     privacy: "Datenschutz",
     terms: "Nutzungsbedingungen",
     contact: "Kontakt",
+    feedback: "Feedback",
     disclaimer:
       "Zahlen und Schätzungen dienen ausschließlich Informationszwecken und stellen keine Anlage-, Steuer- oder Rechtsberatung dar. Führen Sie vor jeder Entscheidung stets Ihre eigene Prüfung durch.",
   },

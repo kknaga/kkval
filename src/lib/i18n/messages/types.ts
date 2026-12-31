@@ -391,6 +391,7 @@ export interface Messages {
     privacy: string;
     terms: string;
     contact: string;
+    feedback: string;
     disclaimer: string;
   };
 }
