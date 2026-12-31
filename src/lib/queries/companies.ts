@@ -26,8 +26,83 @@ import {
   SCREENER_SLUGS,
   type ScreenerSlug,
 } from "@/lib/screener";
+import {
+  compactSearchText,
+  createSearchIndex,
+  stripSearchPunctuation,
+  type SearchIndex,
+} from "@/lib/search-engine";
 
 export { SCREENER_SLUGS, type ScreenerSlug };
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, "\\$&");
+}
+
+interface LightweightCompanyItem {
+  ticker: string;
+  name: string;
+  exchange: string | null;
+  isIndexable: boolean;
+}
+
+const COMPANY_INDEX_TTL_MS = 10 * 60 * 1000;
+let companyIndexCache: {
+  expiresAt: number;
+  index: SearchIndex<LightweightCompanyItem>;
+} | null = null;
+let companyIndexInFlight: Promise<SearchIndex<LightweightCompanyItem> | null> | null = null;
+
+async function getCachedCompanySearchIndex(): Promise<SearchIndex<LightweightCompanyItem> | null> {
+  const now = Date.now();
+  if (companyIndexCache && companyIndexCache.expiresAt > now) {
+    return companyIndexCache.index;
+  }
+  if (companyIndexInFlight) return companyIndexInFlight;
+  companyIndexInFlight = (async () => {
+    try {
+      const rows = await db
+        .select({
+          ticker: companies.ticker,
+          name: companies.name,
+          exchange: companies.exchange,
+          isIndexable: companies.isIndexable,
+        })
+        .from(companies)
+        .orderBy(desc(companies.isIndexable), asc(companies.ticker));
+      const index = createSearchIndex(rows, {
+        fields: [
+          { name: "ticker", get: (c) => c.ticker, weight: 3 },
+          { name: "name", get: (c) => c.name, weight: 2.2 },
+        ],
+      });
+      companyIndexCache = { expiresAt: Date.now() + COMPANY_INDEX_TTL_MS, index };
+      return index;
+    } catch {
+      return companyIndexCache?.index ?? null;
+    } finally {
+      companyIndexInFlight = null;
+    }
+  })();
+  return companyIndexInFlight;
+}
+
+/**
+ * Returns forgiving fuzzy-matched ticker strings from the cached lightweight
+ * companies index (~8K rows) for SQL fallbacks in screener/risk-feed.
+ */
+export async function getFuzzyCompanyTickers(
+  query: string,
+  limit = 25,
+): Promise<string[]> {
+  const q = query.trim();
+  if (stripSearchPunctuation(q).length < 3 && compactSearchText(q).length < 3) {
+    return [];
+  }
+  const index = await getCachedCompanySearchIndex();
+  if (!index) return [];
+  return index.searchItems(q, { limit }).map((c) => c.ticker);
+}
 
 export interface CompanyWithSnapshot {
   company: CompanyRow;
@@ -52,6 +127,21 @@ export async function searchCompanies(
   const q = query.trim();
   if (!q) return [];
   const upper = q.toUpperCase();
+  const compactUpper = escapeLike(compactSearchText(q).toUpperCase());
+  const pfQ = stripSearchPunctuation(q);
+  const escPfQ = escapeLike(pfQ);
+  const pfTokens = pfQ.split(" ").filter(Boolean).slice(0, 4);
+
+  const foldedNameMatch =
+    pfTokens.length > 1
+      ? and(
+          ...pfTokens.map(
+            (tok) =>
+              sql`regexp_replace(LOWER(${companies.name}), '[''’\`"/.:\\-_,!?()&]+', '', 'g') LIKE ${`%${escapeLike(tok)}%`} ESCAPE '\\'`,
+          ),
+        )
+      : sql`regexp_replace(LOWER(${companies.name}), '[''’\`"/.:\\-_,!?()&]+', '', 'g') LIKE ${`%${escPfQ}%`} ESCAPE '\\'`;
+
   try {
     const rows = await db
       .select({
@@ -62,17 +152,45 @@ export async function searchCompanies(
       .from(companies)
       .where(
         or(
-          ilike(companies.ticker, `${upper}%`),
-          ilike(companies.name, `%${q}%`),
+          ilike(companies.ticker, `${escapeLike(upper)}%`),
+          ...(compactUpper.length >= 1
+            ? [
+                sql`UPPER(REPLACE(REPLACE(${companies.ticker}, '.', ''), '-', '')) LIKE ${`${compactUpper}%`} ESCAPE '\\'`,
+              ]
+            : []),
+          ilike(companies.name, `%${escapeLike(q)}%`),
+          foldedNameMatch,
         ),
       )
       .orderBy(
-        sql`CASE WHEN UPPER(${companies.ticker}) = ${upper} THEN 0 WHEN UPPER(${companies.ticker}) LIKE ${`${upper}%`} THEN 1 ELSE 2 END`,
+        sql`CASE WHEN UPPER(${companies.ticker}) = ${upper} OR UPPER(REPLACE(REPLACE(${companies.ticker}, '.', ''), '-', '')) = ${compactUpper} THEN 0 WHEN UPPER(${companies.ticker}) LIKE ${`${escapeLike(upper)}%`} THEN 1 ELSE 2 END`,
         desc(companies.isIndexable),
         asc(companies.ticker),
       )
       .limit(limit);
-    return rows;
+
+    if (rows.length >= limit || (pfQ.length < 3 && compactUpper.length < 3)) {
+      return rows;
+    }
+
+    const index = await getCachedCompanySearchIndex();
+    if (!index) return rows;
+
+    const seen = new Set(rows.map((r) => r.ticker.toUpperCase()));
+    const merged = [...rows];
+    for (const hit of index.searchItems(q, { limit: limit * 2 })) {
+      const key = hit.ticker.toUpperCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push({
+          ticker: hit.ticker,
+          name: hit.name,
+          exchange: hit.exchange,
+        });
+        if (merged.length >= limit) break;
+      }
+    }
+    return merged;
   } catch {
     return [];
   }

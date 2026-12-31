@@ -22,6 +22,8 @@ import {
   type EntityClass,
   type HealthVerdict,
 } from "@/db/schema";
+import { getFuzzyCompanyTickers } from "@/lib/queries/companies";
+import { compactSearchText, stripSearchPunctuation } from "@/lib/search-engine";
 import { buildSecFilingUrl } from "@/lib/sec/client";
 import type { RiskFeedParams } from "@/lib/risk-feed/spec";
 
@@ -83,7 +85,10 @@ function setCached(key: string, value: RiskFeedResponse) {
   });
 }
 
-function buildCommonCompanyConditions(params: RiskFeedParams): SQL[] {
+function buildCommonCompanyConditions(
+  params: RiskFeedParams,
+  fuzzyTickers: readonly string[] = [],
+): SQL[] {
   const conditions: SQL[] = [eq(companies.isIndexable, true)];
 
   if (params.entity !== "all") {
@@ -95,21 +100,45 @@ function buildCommonCompanyConditions(params: RiskFeedParams): SQL[] {
   }
 
   if (params.q.length > 0) {
-    const pattern = `%${params.q}%`;
+    const rawQ = params.q.trim();
+    const esc = rawQ.replace(/[\\%_]/g, "\\$&");
+    const pattern = `%${esc}%`;
+    const compactUpper = compactSearchText(rawQ).toUpperCase().replace(/[\\%_]/g, "\\$&");
+    const pfPat = `%${stripSearchPunctuation(rawQ).replace(/[\\%_]/g, "\\$&")}%`;
     conditions.push(
-      or(ilike(companies.ticker, pattern), ilike(companies.name, pattern))!,
+      or(
+        ilike(companies.ticker, pattern),
+        ...(compactUpper.length >= 2
+          ? [
+              sql`UPPER(REPLACE(REPLACE(${companies.ticker}, '.', ''), '-', '')) LIKE ${`%${compactUpper}%`} ESCAPE '\\'`,
+            ]
+          : []),
+        ilike(companies.name, pattern),
+        sql`regexp_replace(LOWER(${companies.name}), '[''’\`"/.:\\-_,!?()&]+', '', 'g') LIKE ${pfPat} ESCAPE '\\'`,
+        ...(fuzzyTickers.length > 0
+          ? [inArray(companies.ticker, [...fuzzyTickers])]
+          : []),
+      )!,
     );
   }
 
   return conditions;
 }
 
+async function resolveFuzzyTickersForFeed(q: string): Promise<string[]> {
+  if (stripSearchPunctuation(q).length < 3) return [];
+  return getFuzzyCompanyTickers(q, 25);
+}
+
 async function queryDilutionFilingsFeed(
   params: RiskFeedParams,
 ): Promise<RiskFeedResponse> {
+  const fuzzyTickers = params.q.trim()
+    ? await resolveFuzzyTickersForFeed(params.q)
+    : [];
   const conditions: SQL[] = [
     eq(recentFilings.isDilutionFiling, true),
-    ...buildCommonCompanyConditions(params),
+    ...buildCommonCompanyConditions(params, fuzzyTickers),
   ];
 
   const whereClause = and(...conditions);
@@ -288,8 +317,11 @@ export async function queryRiskFeed(
     }
 
     const spec = getSnapshotPresetSpec(params.preset);
+    const fuzzyTickers = params.q.trim()
+      ? await resolveFuzzyTickersForFeed(params.q)
+      : [];
     const conditions: SQL[] = [
-      ...buildCommonCompanyConditions(params),
+      ...buildCommonCompanyConditions(params, fuzzyTickers),
       ...spec.conditions,
     ];
     const whereClause = and(...conditions);

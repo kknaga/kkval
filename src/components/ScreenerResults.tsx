@@ -22,6 +22,7 @@ import {
 import { formatMessage } from "@/lib/i18n/format-message";
 import type { Messages } from "@/lib/i18n/messages/types";
 import type { ScreenerSlug } from "@/lib/queries/companies";
+import { createSearchIndex } from "@/lib/search-engine";
 import { canonicalizeCompareTickers, MAX_COMPARE_TICKERS } from "@/lib/seo";
 
 export interface ScreenerRowItem {
@@ -151,22 +152,29 @@ export function ScreenerResults({
     return VERDICT_ORDER.filter((v) => present.has(v));
   }, [rows]);
 
+  const rowSearchIndex = useMemo(
+    () =>
+      createSearchIndex(rows, {
+        fields: [
+          { name: "ticker", get: (r) => r.ticker, weight: 3 },
+          {
+            name: "name",
+            get: (r) => [cleanCompanyName(r.name) || r.name, r.name],
+            weight: 2.2,
+          },
+        ],
+      }),
+    [rows],
+  );
+
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
+    const matched = q ? rowSearchIndex.matchSet(q) : null;
     const list = rows.filter((r) => {
       if (verdictFilter !== "all" && r.verdict !== verdictFilter) return false;
       if (cashFlowFilter === "burning" && r.isCashFlowPositive) return false;
       if (cashFlowFilter === "positive" && !r.isCashFlowPositive) return false;
-      if (q) {
-        const cleanName = (cleanCompanyName(r.name) || r.name).toLowerCase();
-        if (
-          !r.ticker.toLowerCase().includes(q) &&
-          !cleanName.includes(q) &&
-          !r.name.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-      }
+      if (matched && !matched.has(r)) return false;
       return true;
     });
 
@@ -199,7 +207,7 @@ export function ScreenerResults({
     });
 
     return sorted;
-  }, [rows, query, verdictFilter, cashFlowFilter, sortBy, sortDir]);
+  }, [rows, query, rowSearchIndex, verdictFilter, cashFlowFilter, sortBy, sortDir]);
 
   const activeFilterCount =
     (verdictFilter !== "all" ? 1 : 0) +

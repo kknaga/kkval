@@ -23,6 +23,8 @@ import {
   type HealthVerdict,
   type MarginTrend,
 } from "@/db/schema";
+import { getFuzzyCompanyTickers } from "@/lib/queries/companies";
+import { compactSearchText, stripSearchPunctuation } from "@/lib/search-engine";
 import type {
   CustomScreenerFilters,
   ScreenerSortDir,
@@ -142,11 +144,35 @@ export async function runCustomScreener(
 
     const q = filters.q.trim();
     if (q) {
-      const pattern = `%${q}%`;
+      const esc = q.replace(/[\\%_]/g, "\\$&");
+      const pattern = `%${esc}%`;
+      const compactUpper = compactSearchText(q).toUpperCase().replace(/[\\%_]/g, "\\$&");
+      const pfQ = stripSearchPunctuation(q);
+      const pfTokens = pfQ.split(" ").filter(Boolean).slice(0, 4);
+      const foldedNameCond =
+        pfTokens.length > 1
+          ? and(
+              ...pfTokens.map(
+                (tok) =>
+                  sql`regexp_replace(LOWER(${companies.name}), '[''’\`"/.:\\-_,!?()&]+', '', 'g') LIKE ${`%${tok.replace(/[\\%_]/g, "\\$&")}%`} ESCAPE '\\'`,
+              ),
+            )
+          : sql`regexp_replace(LOWER(${companies.name}), '[''’\`"/.:\\-_,!?()&]+', '', 'g') LIKE ${`%${pfQ.replace(/[\\%_]/g, "\\$&")}%`} ESCAPE '\\'`;
+      const fuzzyTickers =
+        pfQ.length >= 3 ? await getFuzzyCompanyTickers(q, 25) : [];
       const searchCond = or(
         ilike(companies.ticker, pattern),
+        ...(compactUpper.length >= 2
+          ? [
+              sql`UPPER(REPLACE(REPLACE(${companies.ticker}, '.', ''), '-', '')) LIKE ${`%${compactUpper}%`} ESCAPE '\\'`,
+            ]
+          : []),
         ilike(companies.name, pattern),
+        foldedNameCond,
         ilike(companies.sicDescription, pattern),
+        ...(fuzzyTickers.length > 0
+          ? [inArray(companies.ticker, fuzzyTickers)]
+          : []),
       );
       if (searchCond) conditions.push(searchCond);
     }
