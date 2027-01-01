@@ -13,7 +13,6 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Check, ChevronDown, Globe } from "lucide-react";
-import { CountryFlagIcon } from "@/components/CountryFlagIcon";
 import {
   getLocaleMeta,
   localizePath,
@@ -230,11 +229,15 @@ export function LanguageSwitcher({
           className="kk-lang-select h-8 cursor-pointer rounded-md border border-rule bg-surface px-2.5 text-xs font-medium text-ink whitespace-nowrap transition-colors hover:border-rule-strong hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
         >
           <button type="button" aria-hidden="true">
+            <Globe
+              className="h-3.5 w-3.5 shrink-0 text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             {createElement("selectedcontent")}
           </button>
           {SUPPORTED_LOCALES.map((loc) => (
             <option key={loc.slug} value={loc.slug}>
-              <CountryFlagIcon locale={loc.slug} />
               <span className="truncate">{loc.nativeLabel}</span>
             </option>
           ))}
@@ -270,7 +273,6 @@ export function LanguageSwitcher({
               opensUp ? "min-h-9 text-xs" : "py-1 text-[11px]"
             }`}
           >
-            <CountryFlagIcon locale={loc.slug} />
             <span>{loc.nativeLabel}</span>
           </Link>
         ))}
@@ -307,9 +309,8 @@ export function LanguageSwitcher({
         }`}
       >
         <span className="inline-flex min-w-0 items-center gap-1.5">
-          <CountryFlagIcon locale={activeLocale.slug} />
           <Globe
-            className="hidden h-3.5 w-3.5 shrink-0 text-muted group-hover:text-ink"
+            className="h-3.5 w-3.5 shrink-0 text-muted group-hover:text-ink"
             strokeWidth={1.75}
             aria-hidden="true"
           />
@@ -370,7 +371,6 @@ export function LanguageSwitcher({
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      <CountryFlagIcon locale={loc.slug} />
                       <span className="truncate">{loc.nativeLabel}</span>
                     </span>
                     <span className="inline-flex shrink-0 items-center gap-2">

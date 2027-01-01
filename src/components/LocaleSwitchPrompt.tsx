@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
-import { CountryFlagIcon } from "@/components/CountryFlagIcon";
+import { Globe, X } from "lucide-react";
 import { getLocaleMeta, localizePath } from "@/lib/i18n/locales";
 import {
   consumeExplicitLocaleNavigation,
@@ -209,7 +208,11 @@ export default function LocaleSwitchPrompt({ locale }: { locale: string }) {
       <div className="space-y-3.5 p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <CountryFlagIcon locale={targetMeta.slug} />
+            <Globe
+              className="h-4 w-4 shrink-0 text-muted"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             <h2 id={titleId} className="truncate text-sm font-semibold text-ink">
               {strings.title}
             </h2>
@@ -234,7 +237,6 @@ export default function LocaleSwitchPrompt({ locale }: { locale: string }) {
             onClick={handleSwitch}
             className="inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm bg-board px-3.5 py-2 text-xs font-semibold text-board-ink transition-colors hover:bg-bull focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
           >
-            <CountryFlagIcon locale={targetMeta.slug} />
             <span>{strings.switchBtn}</span>
           </button>
           <button
@@ -242,7 +244,6 @@ export default function LocaleSwitchPrompt({ locale }: { locale: string }) {
             onClick={handleStay}
             className="inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-2 rounded-sm border border-rule bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bull"
           >
-            <CountryFlagIcon locale={currentMeta.slug} />
             <span>{strings.stayBtn}</span>
           </button>
         </div>

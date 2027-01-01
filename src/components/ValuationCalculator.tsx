@@ -1055,7 +1055,7 @@ export function ValuationCalculator({
                           </div>
                           <div
                             className={`tabular-nums mt-0.5 font-mono text-lg font-bold ${
-                              dcfResult.upsidePct >= 0 ? "text-bull" : "text-bear"
+                              dcfResult.upsidePct >= 0 ? "market-up" : "market-down"
                             }`}
                           >
                             {formatPercent(dcfResult.upsidePct)}

@@ -22,8 +22,8 @@ const TONE_INDICATOR: Record<
   FloorTapeItem["tone"],
   { symbol: string; colorClass: string }
 > = {
-  bull: { symbol: "▲", colorClass: "text-[#6ee7a8]" },
-  bear: { symbol: "▼", colorClass: "text-[#f88a8f]" },
+  bull: { symbol: "▲", colorClass: "market-tape-up" },
+  bear: { symbol: "▼", colorClass: "market-tape-down" },
   brass: { symbol: "◆", colorClass: "text-[#e7c473]" },
 };
 

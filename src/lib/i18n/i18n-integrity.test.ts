@@ -58,7 +58,33 @@ describe("i18n bundle isolation & integrity", () => {
     }
     assert.ok(src.includes("event.isComposing || event.keyCode === 229"));
     assert.ok(src.includes("base-select"));
-    assert.ok(src.includes("CountryFlagIcon"));
+    assert.ok(!src.includes("CountryFlagIcon"));
+    assert.ok(src.includes("Globe"));
+  });
+
+  it("keeps LocaleSwitchPrompt flag-free, defines :lang() + market delta CSS, and preserves health verdicts", () => {
+    const prompt = fs.readFileSync(path.join(ROOT, "src/components/LocaleSwitchPrompt.tsx"), "utf8");
+    assert.ok(!prompt.includes("CountryFlagIcon"));
+    assert.ok(prompt.includes("Globe"));
+
+    const css = fs.readFileSync(path.join(ROOT, "src/app/globals.css"), "utf8");
+    for (const token of [
+      ":root:lang(ko)",
+      "word-break: keep-all",
+      ":root:lang(ja)",
+      "line-break: strict",
+      ":lang(zh-TW)",
+      ".market-up",
+      ".market-down",
+      ".market-tape-up",
+      ".market-tape-down",
+    ]) {
+      assert.ok(css.includes(token), `Missing CSS token: ${token}`);
+    }
+
+    const health = fs.readFileSync(path.join(ROOT, "src/components/HealthCheckCard.tsx"), "utf8");
+    assert.ok(!health.includes("market-up"));
+    assert.ok(!health.includes("market-down"));
   });
 
   it("provides localized prompt strings for every supported locale", () => {
